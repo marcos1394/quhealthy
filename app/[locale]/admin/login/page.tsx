@@ -12,7 +12,13 @@ import { useSessionStore } from "@/stores/SessionStore";
 function getSafeRedirectPath(rawUrl: string | null, fallback: string): string {
   if (!rawUrl) return fallback;
   const trimmed = rawUrl.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.includes("\\")) {
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    trimmed.includes("\\") ||
+    /^\/([a-zA-Z]{2}\/)?admin\/login(\/|\?|$)/.test(trimmed)
+  ) {
     return fallback;
   }
   return trimmed;
@@ -40,11 +46,13 @@ export default function AdminLoginPage() {
       });
 
       // Las cookies HttpOnly (refreshToken y __Secure-userRole) son emitidas directamente
-      // por Spring Boot (/api/auth/admin/login). Guardamos únicamente el access token en RAM.
-      useSessionStore.getState().updateToken({
+      // por Spring Boot (/api/auth/admin/login) con Domain=quhealthy.org. Guardamos sesión en RAM.
+      useSessionStore.getState().setSession({
+        ...response.data,
         token: response.data.token,
-        role: response.data.role,
-        status: "ACTIVE" as any,
+        role: response.data.role || "ROLE_ADMIN",
+        user: response.data.user || null,
+        status: response.data.status || ("ACTIVE" as any),
       });
 
       toast.success("Bienvenido al panel de administración");
@@ -53,7 +61,7 @@ export default function AdminLoginPage() {
         searchParams.get("callbackUrl"),
         "/admin/dashboard"
       );
-      router.push(safeCallbackUrl);
+      router.replace(safeCallbackUrl);
     } catch (error: any) {
       console.error("Error logging in admin:", error);
       const msg =

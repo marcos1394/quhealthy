@@ -282,10 +282,12 @@ export const TabAdminCrm: React.FC = () => {
   const [sendingMessage, setSendingMessage] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
   const [scanningProspects, setScanningProspects] = useState(false);
+  const [togglingAutoResponder, setTogglingAutoResponder] = useState(false);
 
   // Filters & Inputs
   const [filterPlatform, setFilterPlatform] = useState<string>("ALL");
   const [filterStage, setFilterStage] = useState<string>("ALL");
+  const [onlyHumanHandoff, setOnlyHumanHandoff] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [inputText, setInputText] = useState("");
   const [draftSource, setDraftSource] = useState<{ type: "ai" | "manual"; tone?: string } | null>(null);
@@ -560,11 +562,35 @@ export const TabAdminCrm: React.FC = () => {
     }
   };
 
-  // 7. Toggle Auto-Responder IA (Gobernado bajo CRM-GOV-01: Bloqueado en P0)
+  // 7. Toggle Auto-Responder IA (Habilitado para ADMIN en el CRM Corporativo)
   const handleToggleAutoResponder = async () => {
-    toast.warn(
-      "La auto-respuesta corporativa autónoma está bloqueada por política de gobierno del CEO (CRM-GOV-01). Toda respuesta requiere aprobación humana."
-    );
+    if (!selectedConversation || togglingAutoResponder) return;
+    const nextEnabled = !selectedConversation.aiAutoResponderEnabled;
+    try {
+      setTogglingAutoResponder(true);
+      const updated = await adminService.toggleAdminAutoResponder(selectedConversation.id, nextEnabled);
+      const nextStatus = updated?.status || (nextEnabled && selectedConversation.status === "HUMAN_HANDOFF" ? "OPEN" : selectedConversation.status);
+      setSelectedConversation((prev) =>
+        prev ? { ...prev, aiAutoResponderEnabled: nextEnabled, status: nextStatus } : null
+      );
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === selectedConversation.id
+            ? { ...c, aiAutoResponderEnabled: nextEnabled, status: nextStatus }
+            : c
+        )
+      );
+      toast.success(
+        nextEnabled
+          ? "Bot Auto-IA activado para esta conversación."
+          : "Bot Auto-IA pausado. Ahora atiendes tú manualmente."
+      );
+    } catch (err) {
+      console.error("Error cambiando estado de Auto-IA", err);
+      toast.error("No se pudo actualizar el estado del Auto-Responder IA.");
+    } finally {
+      setTogglingAutoResponder(false);
+    }
   };
 
   // 8. Actualizar Etapa de Funnel
@@ -605,19 +631,29 @@ export const TabAdminCrm: React.FC = () => {
     }
   };
 
-  // Filtrado de Conversaciones
-  const filteredConversations = conversations.filter((c) => {
-    const name = (c.contactName || c.senderName || "").toLowerCase();
-    const phone = (c.contactPhone || c.senderPhone || c.externalContactId || "").toLowerCase();
-    const lastMsg = (c.lastMessagePreview || c.lastMessage || "").toLowerCase();
-    const search = searchTerm.toLowerCase();
+  const humanHandoffCount = conversations.filter((c) => c.status === "HUMAN_HANDOFF").length;
 
-    const matchesSearch = name.includes(search) || phone.includes(search) || lastMsg.includes(search);
-    const matchesPlatform = filterPlatform === "ALL" || c.platform?.toUpperCase() === filterPlatform;
-    const matchesStage = filterStage === "ALL" || c.funnelStage === filterStage;
+  // Filtrado de Conversaciones (priorizando chats escalados a humano arriba)
+  const filteredConversations = conversations
+    .filter((c) => {
+      const name = (c.contactName || c.senderName || "").toLowerCase();
+      const phone = (c.contactPhone || c.senderPhone || c.externalContactId || "").toLowerCase();
+      const lastMsg = (c.lastMessagePreview || c.lastMessage || "").toLowerCase();
+      const search = searchTerm.toLowerCase();
 
-    return matchesSearch && matchesPlatform && matchesStage;
-  });
+      const matchesSearch = name.includes(search) || phone.includes(search) || lastMsg.includes(search);
+      const matchesPlatform = filterPlatform === "ALL" || c.platform?.toUpperCase() === filterPlatform;
+      const matchesStage = filterStage === "ALL" || c.funnelStage === filterStage;
+      const matchesHandoff = !onlyHumanHandoff || c.status === "HUMAN_HANDOFF";
+
+      return matchesSearch && matchesPlatform && matchesStage && matchesHandoff;
+    })
+    .sort((a, b) => {
+      const aHandoff = a.status === "HUMAN_HANDOFF" ? 1 : 0;
+      const bHandoff = b.status === "HUMAN_HANDOFF" ? 1 : 0;
+      if (aHandoff !== bHandoff) return bHandoff - aHandoff;
+      return new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime();
+    });
 
   const getPlatformBadge = (platform: string) => {
     switch (platform?.toUpperCase()) {
@@ -785,9 +821,23 @@ export const TabAdminCrm: React.FC = () => {
                 </button>
               </div>
 
-              {/* Filtros de Plataforma */}
+              {/* Filtros de Plataforma + Alerta Humano */}
               <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[11px]">
-                {["ALL", "INSTAGRAM", "FACEBOOK", "WHATSAPP", "GMAIL"].map((p) => (
+                <button
+                  type="button"
+                  onClick={() => setOnlyHumanHandoff((prev) => !prev)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold shrink-0 transition-colors ${
+                    onlyHumanHandoff
+                      ? "bg-rose-600 text-white shadow-xs"
+                      : humanHandoffCount > 0
+                      ? "bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-100"
+                      : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <ShieldAlert className="w-3 h-3" />
+                  <span>Humano ({humanHandoffCount})</span>
+                </button>
+                {["ALL", "WHATSAPP", "INSTAGRAM", "FACEBOOK", "GMAIL"].map((p) => (
                   <button
                     key={p}
                     onClick={() => setFilterPlatform(p)}
@@ -869,13 +919,17 @@ export const TabAdminCrm: React.FC = () => {
                           </div>
                         </div>
                         <p className="text-[11px] text-slate-500 truncate leading-relaxed">{preview}</p>
-                        <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-100/60">
+                        <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-100/60 gap-1">
                           {getStageBadge(conv.funnelStage || "NEW_LEAD")}
-                          {conv.aiAutoResponderEnabled && (
+                          {conv.status === "HUMAN_HANDOFF" ? (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded animate-pulse">
+                              <ShieldAlert className="w-3 h-3" /> Requiere Humano
+                            </span>
+                          ) : conv.aiAutoResponderEnabled ? (
                             <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
                               <Bot className="w-3 h-3" /> Auto-IA
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -907,15 +961,24 @@ export const TabAdminCrm: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {/* Switch Auto-Responder - Gobernado CRM-GOV-01 */}
+                    {/* Switch Auto-Responder IA por conversación */}
                     <button
                       type="button"
+                      disabled={togglingAutoResponder}
                       onClick={handleToggleAutoResponder}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-500 hover:bg-slate-200 transition-colors"
-                      title="Auto-respuesta corporativa bloqueada por política de gobierno del CEO (CRM-GOV-01)"
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors disabled:opacity-50 ${
+                        selectedConversation.aiAutoResponderEnabled
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100"
+                          : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                      }`}
+                      title={
+                        selectedConversation.aiAutoResponderEnabled
+                          ? "Bot IA respondiendo automáticamente. Clic para pausar y atender manualmente."
+                          : "Bot IA pausado. Clic para reactivar respuestas automáticas con IA."
+                      }
                     >
-                      <Bot className="w-3 h-3 text-slate-400" />
-                      <span>Auto-IA Bloqueado</span>
+                      <Bot className="w-3 h-3" />
+                      <span>{selectedConversation.aiAutoResponderEnabled ? "Auto-IA Activo" : "Auto-IA Pausado"}</span>
                     </button>
 
                     <button
@@ -936,6 +999,39 @@ export const TabAdminCrm: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                {/* Banner de Escalamiento a Humano */}
+                {selectedConversation.status === "HUMAN_HANDOFF" && (
+                  <div className="px-4 py-3 bg-rose-50 border-b border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-800">
+                        <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
+                        <span>Escalamiento automático a humano · Bot IA pausado</span>
+                      </div>
+                      {selectedConversation.aiSuggestedAction && (
+                        <p className="text-[11px] font-semibold text-rose-700">
+                          {selectedConversation.aiSuggestedAction}
+                        </p>
+                      )}
+                      {selectedConversation.aiSummary && (
+                        <p className="text-[11px] text-rose-600/90">
+                          Resumen IA: {selectedConversation.aiSummary}
+                        </p>
+                      )}
+                    </div>
+                    {selectedConversation.platform?.toUpperCase() === "WHATSAPP" && (
+                      <a
+                        href={`https://wa.me/${(selectedConversation.contactPhone || selectedConversation.externalContactId || "").replace(/[^0-9]/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 shadow-xs transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Abrir en WhatsApp</span>
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {/* Hilo de Mensajes */}
                 <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/40">

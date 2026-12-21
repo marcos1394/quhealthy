@@ -141,7 +141,7 @@ export function proxy(request: NextRequest) {
     if (userRole === 'ROLE_PROVIDER' || userRole === 'ROLE_STAFF') {
       return NextResponse.redirect(new URL(`${currentLocale}/provider/dashboard`, request.url));
     }
-    if (userRole === 'ROLE_ADMIN') {
+    if (userRole === 'ROLE_ADMIN' || userRole === 'ADMIN') {
       return NextResponse.redirect(new URL(`${currentLocale}/admin/dashboard`, request.url));
     }
     

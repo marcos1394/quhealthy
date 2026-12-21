@@ -393,8 +393,17 @@ export default function AdminDashboardPage() {
   }, [activeTab, businessSubTab, transactions.length]);
 
   const handleLogout = async () => {
+    try {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL || "https://api.quhealthy.org"}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Continuamos con limpieza local aunque falle la revocación remota
+    }
+    useSessionStore.getState().clearSession();
     await clearAuthCookies();
-    router.push("/admin/login");
+    router.replace("/admin/login?clear_session=true");
   };
 
   const formatCurrency = (val: number) =>

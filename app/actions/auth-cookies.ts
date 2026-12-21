@@ -13,4 +13,6 @@ export async function clearAuthCookies() {
 
   cookieStore.delete('__Secure-userRole');
   cookieStore.delete('refreshToken');
+  cookieStore.delete({ name: '__Secure-userRole', path: '/', domain: 'quhealthy.org' });
+  cookieStore.delete({ name: 'refreshToken', path: '/', domain: 'quhealthy.org' });
 }
