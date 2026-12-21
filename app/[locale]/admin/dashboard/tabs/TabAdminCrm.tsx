@@ -22,6 +22,7 @@ import {
   Zap,
   Check,
   Flame,
+  ChevronLeft,
   ChevronRight,
   Layers,
   Inbox,
@@ -144,15 +145,179 @@ const FUNNEL_STAGES_CONFIG: Array<{
   color: string;
   bgColor: string;
   borderColor: string;
+  accentBorder: string;
+  columnBg: string;
+  cardBg: string;
+  cardBorder: string;
+  dotColor: string;
 }> = [
-  { key: "NEW_LEAD", label: "Nuevos Leads", color: "text-sky-700", bgColor: "bg-sky-50", borderColor: "border-sky-200" },
-  { key: "CONTACTED", label: "Contactados", color: "text-indigo-700", bgColor: "bg-indigo-50", borderColor: "border-indigo-200" },
-  { key: "QUALIFIED", label: "Calificados", color: "text-amber-700", bgColor: "bg-amber-50", borderColor: "border-amber-200" },
-  { key: "DEMO_SCHEDULED", label: "Demo Agendada", color: "text-purple-700", bgColor: "bg-purple-50", borderColor: "border-purple-200" },
-  { key: "PROPOSAL_SENT", label: "Propuesta Enviada", color: "text-orange-700", bgColor: "bg-orange-50", borderColor: "border-orange-200" },
-  { key: "WON", label: "Ganados (Clientes)", color: "text-emerald-700", bgColor: "bg-emerald-50", borderColor: "border-emerald-200" },
-  { key: "LOST", label: "Perdidos / Descartados", color: "text-slate-600", bgColor: "bg-slate-100", borderColor: "border-slate-300" },
+  {
+    key: "NEW_LEAD",
+    label: "Nuevos Leads",
+    color: "text-sky-700",
+    bgColor: "bg-sky-50",
+    borderColor: "border-sky-200",
+    accentBorder: "border-l-sky-500",
+    columnBg: "bg-sky-50/40 border-sky-200/80",
+    cardBg: "bg-sky-50/55 hover:bg-sky-50",
+    cardBorder: "border-sky-200",
+    dotColor: "bg-sky-500",
+  },
+  {
+    key: "CONTACTED",
+    label: "Contactados",
+    color: "text-indigo-700",
+    bgColor: "bg-indigo-50",
+    borderColor: "border-indigo-200",
+    accentBorder: "border-l-indigo-500",
+    columnBg: "bg-indigo-50/40 border-indigo-200/80",
+    cardBg: "bg-indigo-50/55 hover:bg-indigo-50",
+    cardBorder: "border-indigo-200",
+    dotColor: "bg-indigo-500",
+  },
+  {
+    key: "QUALIFIED",
+    label: "Calificados",
+    color: "text-amber-700",
+    bgColor: "bg-amber-50",
+    borderColor: "border-amber-200",
+    accentBorder: "border-l-amber-500",
+    columnBg: "bg-amber-50/45 border-amber-200/80",
+    cardBg: "bg-amber-50/60 hover:bg-amber-50",
+    cardBorder: "border-amber-200",
+    dotColor: "bg-amber-500",
+  },
+  {
+    key: "DEMO_SCHEDULED",
+    label: "Demo Agendada",
+    color: "text-purple-700",
+    bgColor: "bg-purple-50",
+    borderColor: "border-purple-200",
+    accentBorder: "border-l-purple-500",
+    columnBg: "bg-purple-50/40 border-purple-200/80",
+    cardBg: "bg-purple-50/55 hover:bg-purple-50",
+    cardBorder: "border-purple-200",
+    dotColor: "bg-purple-500",
+  },
+  {
+    key: "PROPOSAL_SENT",
+    label: "Propuesta Enviada",
+    color: "text-orange-700",
+    bgColor: "bg-orange-50",
+    borderColor: "border-orange-200",
+    accentBorder: "border-l-orange-500",
+    columnBg: "bg-orange-50/45 border-orange-200/80",
+    cardBg: "bg-orange-50/60 hover:bg-orange-50",
+    cardBorder: "border-orange-200",
+    dotColor: "bg-orange-500",
+  },
+  {
+    key: "WON",
+    label: "Ganados (Clientes)",
+    color: "text-emerald-700",
+    bgColor: "bg-emerald-50",
+    borderColor: "border-emerald-200",
+    accentBorder: "border-l-emerald-500",
+    columnBg: "bg-emerald-50/45 border-emerald-200/80",
+    cardBg: "bg-emerald-50/60 hover:bg-emerald-50",
+    cardBorder: "border-emerald-200",
+    dotColor: "bg-emerald-500",
+  },
+  {
+    key: "LOST",
+    label: "Perdidos / Descartados",
+    color: "text-slate-600",
+    bgColor: "bg-slate-100",
+    borderColor: "border-slate-300",
+    accentBorder: "border-l-slate-400",
+    columnBg: "bg-slate-100/70 border-slate-200",
+    cardBg: "bg-slate-50/90 hover:bg-white",
+    cardBorder: "border-slate-300",
+    dotColor: "bg-slate-400",
+  },
 ];
+
+function parseUtcDate(raw?: string): Date | null {
+  if (!raw) return null;
+  const normalized =
+    typeof raw === "string" && !raw.endsWith("Z") && !raw.includes("+") && raw.includes("T")
+      ? `${raw}Z`
+      : raw;
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function getLocalDayKey(raw?: string): string {
+  const d = parseUtcDate(raw);
+  if (!d) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatDateDivider(raw?: string): string {
+  const d = parseUtcDate(raw);
+  if (!d) return "";
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  const dayKey = getLocalDayKey(raw);
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
+
+  if (dayKey === todayKey) return "Hoy";
+  if (dayKey === yesterdayKey) return "Ayer";
+  return d.toLocaleDateString("es-MX", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatMessageDateTime(raw?: string): string {
+  const d = parseUtcDate(raw);
+  if (!d) return "";
+  const datePart = d.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "short",
+  });
+  const timePart = d.toLocaleTimeString("es-MX", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+function formatFullDateTimeTooltip(raw?: string): string {
+  const d = parseUtcDate(raw);
+  if (!d) return "";
+  return d.toLocaleString("es-MX", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatConversationTimestamp(raw?: string): string {
+  const d = parseUtcDate(raw);
+  if (!d) return "";
+  const divider = formatDateDivider(raw);
+  const timePart = d.toLocaleTimeString("es-MX", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  if (divider === "Hoy" || divider === "Ayer") {
+    return `${divider} ${timePart}`;
+  }
+  const shortDate = d.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "short",
+  });
+  return `${shortDate} · ${timePart}`;
+}
 
 export interface MetaTemplateDef {
   key: string;
@@ -316,6 +481,22 @@ export const TabAdminCrm: React.FC = () => {
   });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const kanbanScrollRef = useRef<HTMLDivElement>(null);
+  const kanbanLaneRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const scrollKanban = (direction: "left" | "right") => {
+    kanbanScrollRef.current?.scrollBy({
+      left: direction === "right" ? 340 : -340,
+      behavior: "smooth",
+    });
+  };
+
+  const scrollToKanbanStage = (stageKey: FunnelStage) => {
+    const laneEl = kanbanLaneRefs.current[stageKey];
+    if (laneEl && typeof laneEl.scrollIntoView === "function") {
+      laneEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  };
 
   const scrollToBottom = () => {
     if (typeof messagesEndRef.current?.scrollIntoView === "function") {
@@ -593,18 +774,25 @@ export const TabAdminCrm: React.FC = () => {
     }
   };
 
-  // 8. Actualizar Etapa de Funnel
-  const handleUpdateStage = async (stage: FunnelStage, plan?: string) => {
-    if (!selectedConversation) return;
+  // 8. Actualizar Etapa de Funnel (soporta targetId explícito para mover cards directo desde Kanban)
+  const handleUpdateStage = async (stage: FunnelStage, plan?: string, targetId?: string) => {
+    const targetConv = targetId
+      ? conversations.find((c) => c.id === targetId) || selectedConversation
+      : selectedConversation;
+    if (!targetConv) return;
     try {
-      await adminService.updateAdminLeadStage(selectedConversation.id, {
+      await adminService.updateAdminLeadStage(targetConv.id, {
         funnelStage: stage,
-        interestedPlan: plan || selectedConversation.interestedPlan,
+        interestedPlan: plan || targetConv.interestedPlan,
       });
-      setSelectedConversation((prev) => (prev ? { ...prev, funnelStage: stage, interestedPlan: plan || prev.interestedPlan } : null));
+      setSelectedConversation((prev) =>
+        prev && prev.id === targetConv.id
+          ? { ...prev, funnelStage: stage, interestedPlan: plan || prev.interestedPlan }
+          : prev
+      );
       setConversations((prev) =>
         prev.map((c) =>
-          c.id === selectedConversation.id ? { ...c, funnelStage: stage, interestedPlan: plan || c.interestedPlan } : c
+          c.id === targetConv.id ? { ...c, funnelStage: stage, interestedPlan: plan || c.interestedPlan } : c
         )
       );
       loadFunnelStats();
@@ -681,7 +869,7 @@ export const TabAdminCrm: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 max-w-full">
       {/* Header Principal con Selector de Modos y Acciones */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
         <div>
@@ -918,7 +1106,17 @@ export const TabAdminCrm: React.FC = () => {
                             </button>
                           </div>
                         </div>
-                        <p className="text-[11px] text-slate-500 truncate leading-relaxed">{preview}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] text-slate-500 truncate leading-relaxed">{preview}</p>
+                          {conv.lastMessageAt && (
+                            <span
+                              className="text-[10px] font-medium text-slate-400 shrink-0 whitespace-nowrap"
+                              title={formatFullDateTimeTooltip(conv.lastMessageAt)}
+                            >
+                              {formatConversationTimestamp(conv.lastMessageAt)}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-100/60 gap-1">
                           {getStageBadge(conv.funnelStage || "NEW_LEAD")}
                           {conv.status === "HUMAN_HANDOFF" ? (
@@ -1045,57 +1243,62 @@ export const TabAdminCrm: React.FC = () => {
                       <p className="text-[11px] text-slate-400">Escribe una respuesta para iniciar el contacto.</p>
                     </div>
                   ) : (
-                    messages.map((msg) => {
+                    messages.map((msg, idx) => {
                       const isOutbound = msg.direction === "OUTBOUND" || msg.senderType === "AGENT" || msg.senderType === "AI";
+                      const currentDayKey = getLocalDayKey(msg.createdAt);
+                      const prevDayKey = idx > 0 ? getLocalDayKey(messages[idx - 1].createdAt) : "";
+                      const showDateDivider = Boolean(currentDayKey) && currentDayKey !== prevDayKey;
+                      const dateDividerLabel = formatDateDivider(msg.createdAt);
+
                       return (
-                        <div
-                          key={msg.id}
-                          className={`flex flex-col ${isOutbound ? "items-end" : "items-start"}`}
-                        >
-                          <div
-                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed shadow-2xs ${
-                              isOutbound
-                                ? "bg-slate-900 text-white rounded-br-xs"
-                                : "bg-white border border-slate-200 text-slate-800 rounded-bl-xs"
-                            }`}
-                          >
-                            <p className="whitespace-pre-wrap">{msg.content}</p>
-                          </div>
-                          <span className="text-[9px] text-slate-400 mt-1 px-1 flex items-center gap-1">
-                            <span>
-                              {(() => {
-                                const raw = msg.createdAt;
-                                const dateObj = typeof raw === "string" && !raw.endsWith("Z") && !raw.includes("+")
-                                  ? new Date(raw + "Z")
-                                  : new Date(raw);
-                                return dateObj.toLocaleTimeString("es-MX", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                });
-                              })()}
-                            </span>
-                            {isOutbound && (
-                              <span
-                                className="text-[10px] font-bold"
-                                title={
-                                  msg.status === "READ"
-                                    ? "Leído / Visto"
-                                    : msg.status === "DELIVERED"
-                                    ? "Entregado al dispositivo"
-                                    : "Enviado por servidor"
-                                }
-                              >
-                                {msg.status === "READ" ? (
-                                  <span className="text-sky-500">✓✓</span>
-                                ) : msg.status === "DELIVERED" ? (
-                                  <span className="text-slate-400">✓✓</span>
-                                ) : (
-                                  <span className="text-slate-400">✓</span>
-                                )}
+                        <React.Fragment key={msg.id}>
+                          {showDateDivider && dateDividerLabel && (
+                            <div className="flex items-center justify-center my-2">
+                              <span className="px-3 py-1 rounded-full bg-white/95 border border-slate-200 text-[10px] font-bold text-slate-600 shadow-2xs capitalize">
+                                {dateDividerLabel}
                               </span>
-                            )}
-                          </span>
-                        </div>
+                            </div>
+                          )}
+                          <div
+                            className={`flex flex-col ${isOutbound ? "items-end" : "items-start"}`}
+                          >
+                            <div
+                              className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed shadow-2xs ${
+                                isOutbound
+                                  ? "bg-slate-900 text-white rounded-br-xs"
+                                  : "bg-white border border-slate-200 text-slate-800 rounded-bl-xs"
+                              }`}
+                            >
+                              <p className="whitespace-pre-wrap">{msg.content}</p>
+                            </div>
+                            <span
+                              className="text-[10px] text-slate-500 mt-1 px-1 flex items-center gap-1"
+                              title={formatFullDateTimeTooltip(msg.createdAt)}
+                            >
+                              <span>{formatMessageDateTime(msg.createdAt)}</span>
+                              {isOutbound && (
+                                <span
+                                  className="text-[10px] font-bold"
+                                  title={
+                                    msg.status === "READ"
+                                      ? "Leído / Visto"
+                                      : msg.status === "DELIVERED"
+                                      ? "Entregado al dispositivo"
+                                      : "Enviado por servidor"
+                                  }
+                                >
+                                  {msg.status === "READ" ? (
+                                    <span className="text-sky-500">✓✓</span>
+                                  ) : msg.status === "DELIVERED" ? (
+                                    <span className="text-slate-400">✓✓</span>
+                                  ) : (
+                                    <span className="text-slate-400">✓</span>
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        </React.Fragment>
                       );
                     })
                   )}
@@ -1347,89 +1550,169 @@ export const TabAdminCrm: React.FC = () => {
       {/* VISTA 2: PIPELINE FUNNEL KANBAN                                           */}
       {/* ========================================================================= */}
       {activeTab === "funnel" && (
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-4 min-w-[1400px]">
-            {FUNNEL_STAGES_CONFIG.map((stage) => {
-              const stageLeads = conversations.filter((c) => (c.funnelStage || "NEW_LEAD") === stage.key);
-
-              return (
-                <div
-                  key={stage.key}
-                  className="flex-1 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-3.5 flex flex-col h-[680px]"
-                >
-                  {/* Stage Header */}
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
-                    <span className={`text-xs font-bold ${stage.color}`}>{stage.label}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-slate-700">
-                      {stageLeads.length}
+        <div className="space-y-3 min-w-0 max-w-full">
+          {/* Barra de Navegación Rápida de Carriles Kanban */}
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {FUNNEL_STAGES_CONFIG.map((stage) => {
+                const count = conversations.filter((c) => (c.funnelStage || "NEW_LEAD") === stage.key).length;
+                return (
+                  <button
+                    key={stage.key}
+                    type="button"
+                    onClick={() => scrollToKanbanStage(stage.key)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all hover:shadow-2xs ${stage.bgColor} ${stage.borderColor} ${stage.color}`}
+                    title={`Ir al carril ${stage.label}`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${stage.dotColor}`} />
+                    <span>{stage.label}</span>
+                    <span className="px-1.5 py-0.2 rounded-full bg-white/90 text-[10px] font-extrabold text-slate-700 border border-slate-200/70">
+                      {count}
                     </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollKanban("left")}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                aria-label="Desplazar Kanban a la izquierda"
+                title="Desplazar carriles a la izquierda"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Izquierda</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollKanban("right")}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+                aria-label="Desplazar Kanban a la derecha"
+                title="Desplazar carriles a la derecha"
+              >
+                <span className="hidden sm:inline">Derecha</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={kanbanScrollRef}
+            className="w-full max-w-full overflow-x-auto pb-4 scroll-smooth"
+          >
+            <div className="flex gap-4 w-max min-w-full">
+              {FUNNEL_STAGES_CONFIG.map((stage) => {
+                const stageLeads = conversations.filter((c) => (c.funnelStage || "NEW_LEAD") === stage.key);
+
+                return (
+                  <div
+                    key={stage.key}
+                    ref={(el) => {
+                      kanbanLaneRefs.current[stage.key] = el;
+                    }}
+                    className={`w-[290px] shrink-0 border rounded-2xl p-3.5 flex flex-col h-[680px] ${stage.columnBg}`}
+                  >
+                    {/* Stage Header */}
+                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/80">
+                      <span className={`text-xs font-bold flex items-center gap-2 ${stage.color}`}>
+                        <span className={`w-2.5 h-2.5 rounded-full ${stage.dotColor}`} />
+                        {stage.label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-slate-700">
+                        {stageLeads.length}
+                      </span>
+                    </div>
+
+                    {/* Tarjetas de Leads */}
+                    <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                      {stageLeads.length === 0 ? (
+                        <div className="h-28 flex items-center justify-center border-2 border-dashed border-slate-200/90 bg-white/50 rounded-xl text-[11px] text-slate-400 font-medium">
+                          Sin prospectos
+                        </div>
+                      ) : (
+                        stageLeads.map((lead) => {
+                          const name = lead.contactName || lead.senderName || "Contacto";
+                          const isHandoff = lead.status === "HUMAN_HANDOFF";
+                          const cardColorClasses = isHandoff
+                            ? "bg-rose-50/95 border-rose-300 border-l-rose-600 hover:bg-rose-50"
+                            : `${stage.cardBg} ${stage.cardBorder} ${stage.accentBorder}`;
+
+                          return (
+                            <div
+                              key={lead.id}
+                              className={`border border-l-4 rounded-xl p-3 shadow-2xs hover:shadow-sm transition-all space-y-2 ${cardColorClasses}`}
+                            >
+                              {isHandoff && (
+                                <div className="flex items-center gap-1 text-[10px] font-extrabold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md w-fit animate-pulse">
+                                  <ShieldAlert className="w-3 h-3" />
+                                  <span>Requiere Humano</span>
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-xs text-slate-900 truncate">{name}</span>
+                                {getPlatformBadge(lead.platform)}
+                              </div>
+
+                              <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
+                                {lead.lastMessagePreview || lead.aiSummary || "Sin resumen"}
+                              </p>
+
+                              {lead.lastMessageAt && (
+                                <div
+                                  className="flex items-center gap-1 text-[10px] font-medium text-slate-500"
+                                  title={formatFullDateTimeTooltip(lead.lastMessageAt)}
+                                >
+                                  <Clock className="w-3 h-3 shrink-0 text-slate-400" />
+                                  <span>{formatConversationTimestamp(lead.lastMessageAt)}</span>
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between text-[10px] pt-2 border-t border-slate-200/70">
+                                <span className={`font-bold px-1.5 py-0.5 rounded border ${stage.bgColor} ${stage.borderColor} ${stage.color}`}>
+                                  {lead.interestedPlan || "ESTÁNDAR"}
+                                </span>
+                                <span className="font-semibold text-slate-500">Score: {lead.leadScore}</span>
+                              </div>
+
+                              {/* Acciones de Tarjeta */}
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedConversation(lead);
+                                    setActiveTab("inbox");
+                                  }}
+                                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0"
+                                >
+                                  Abrir Chat <ChevronRight className="w-3 h-3" />
+                                </button>
+
+                                <select
+                                  value={lead.funnelStage || "NEW_LEAD"}
+                                  onChange={(e) => {
+                                    handleUpdateStage(e.target.value as FunnelStage, undefined, lead.id);
+                                  }}
+                                  className="text-[10px] font-bold p-1 bg-white/90 border border-slate-200 rounded-lg text-slate-700 max-w-[140px]"
+                                >
+                                  {FUNNEL_STAGES_CONFIG.map((s) => (
+                                    <option key={s.key} value={s.key}>
+                                      Mover a {s.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
-
-                  {/* Tarjetas de Leads */}
-                  <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                    {stageLeads.length === 0 ? (
-                      <div className="h-28 flex items-center justify-center border-2 border-dashed border-slate-200 rounded-xl text-[11px] text-slate-400 font-medium">
-                        Sin prospectos
-                      </div>
-                    ) : (
-                      stageLeads.map((lead) => {
-                        const name = lead.contactName || lead.senderName || "Contacto";
-                        return (
-                          <div
-                            key={lead.id}
-                            className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all space-y-2"
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="font-bold text-xs text-slate-900 truncate">{name}</span>
-                              {getPlatformBadge(lead.platform)}
-                            </div>
-
-                            <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
-                              {lead.lastMessagePreview || lead.aiSummary || "Sin resumen"}
-                            </p>
-
-                            <div className="flex items-center justify-between text-[10px] pt-2 border-t border-slate-100">
-                              <span className="font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
-                                {lead.interestedPlan || "ESTÁNDAR"}
-                              </span>
-                              <span className="font-semibold text-slate-400">Score: {lead.leadScore}</span>
-                            </div>
-
-                            {/* Acciones de Tarjeta */}
-                            <div className="flex items-center justify-between pt-1">
-                              <button
-                                onClick={() => {
-                                  setSelectedConversation(lead);
-                                  setActiveTab("inbox");
-                                }}
-                                className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                              >
-                                Abrir Chat <ChevronRight className="w-3 h-3" />
-                              </button>
-
-                              <select
-                                value={lead.funnelStage}
-                                onChange={(e) => {
-                                  setSelectedConversation(lead);
-                                  handleUpdateStage(e.target.value as FunnelStage);
-                                }}
-                                className="text-[10px] font-bold p-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
-                              >
-                                {FUNNEL_STAGES_CONFIG.map((s) => (
-                                  <option key={s.key} value={s.key}>
-                                    Mover a {s.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

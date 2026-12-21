@@ -469,13 +469,13 @@ export default function AdminDashboardPage() {
           onCloseMobile={() => setMobileSidebarOpen(false)}
         />
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
+        <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
           <div
             role="tabpanel"
             id={`admin-panel-${activeTab}`}
             aria-labelledby={`admin-tab-${activeTab}`}
             tabIndex={0}
-            className="focus-visible:outline-none"
+            className="min-w-0 focus-visible:outline-none"
           >
             {/* 1. COMMAND CENTER (NORTH STAR HOME) */}
             {activeTab === "pulse" && (
@@ -509,7 +509,7 @@ export default function AdminDashboardPage() {
 
             {/* 3. REDES SOCIALES & CRM */}
             {activeTab === "social" && (
-              <div className="space-y-5">
+              <div className="space-y-5 min-w-0">
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   {([
                     { id: "channels" as const, label: "Métricas CMO & Canales (Meta/IG/YT)", icon: Share2 },
