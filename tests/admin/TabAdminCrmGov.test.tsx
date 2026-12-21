@@ -236,22 +236,29 @@ describe("CRM-GOV-01: Material Actions Governance in TabAdminCrm", () => {
     );
   });
 
-  it("RULE 5: Auto-Responder toggle is blocked with governance warning in P0", async () => {
+  it("RULE 5: Admin can toggle Auto-Responder IA on a corporate conversation", async () => {
+    vi.mocked(adminService.toggleAdminAutoResponder).mockResolvedValueOnce({
+      id: "conv-101",
+      aiAutoResponderEnabled: true,
+      status: "OPEN",
+    } as any);
+
     render(<TabAdminCrm />);
 
     await waitFor(() => {
       expect(screen.getAllByText("Dra. Elena Ruiz")[0]).toBeInTheDocument();
     });
 
-    // The header displays "Auto-IA Bloqueado"
-    const autoResponderBtn = screen.getByText("Auto-IA Bloqueado");
+    // Initially paused -> Admin clicks to activate Auto-IA
+    const autoResponderBtn = screen.getByText("Auto-IA Pausado");
     fireEvent.click(autoResponderBtn);
 
-    // Verify governance toast warning and zero autonomous activation
-    expect(toast.warn).toHaveBeenCalledWith(
-      expect.stringContaining("La auto-respuesta corporativa autónoma está bloqueada por política de gobierno del CEO (CRM-GOV-01)")
+    await waitFor(() => {
+      expect(adminService.toggleAdminAutoResponder).toHaveBeenCalledWith("conv-101", true);
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringContaining("Bot Auto-IA activado")
     );
-    expect(adminService.toggleAdminAutoResponder).not.toHaveBeenCalled();
   });
 
   it("RULE 6: Direct Outbound modal is locked and prevents unapproved external dispatch", async () => {
