@@ -3,7 +3,7 @@
 import React, { use } from "react";
 import { useLeaveReview } from "@/hooks/useLeaveReview";
 
-import { ReviewLoader, ReviewError } from "@/components/reviews/ReviewStates";
+import { ReviewLoader, ReviewError, ReviewSuccess } from "@/components/reviews/ReviewStates";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 
 export default function LeaveReviewPage({
@@ -34,6 +34,7 @@ export default function LeaveReviewPage({
     comment,
     setComment,
     isSubmitting,
+    isSubmitted,
     submitReview,
     context,
   } = useLeaveReview(token);
@@ -45,6 +46,10 @@ export default function LeaveReviewPage({
 
   if (validationError) {
     return <ReviewError message={validationError} />;
+  }
+
+  if (isSubmitted) {
+    return <ReviewSuccess rating={rating} entityType={context?.entityType} />;
   }
 
   // 4. Renderizado del Contenedor Principal (Homologado a la paleta QuHealthy)

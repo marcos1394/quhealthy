@@ -1,6 +1,5 @@
 // src/hooks/useLeaveReview.ts
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 import { handleApiError } from '@/lib/handleApiError';
@@ -10,7 +9,6 @@ import { ReviewContext, CreateReviewPayload } from '@/types/reviews';
 
 export const useLeaveReview = (token: string | undefined) => {
     const t = useTranslations('PatientReviews');
-    const router = useRouter();
 
     // Estados de Contexto (Token)
     const [context, setContext] = useState<ReviewContext | null>(null);
@@ -26,6 +24,7 @@ export const useLeaveReview = (token: string | undefined) => {
     const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
     const [comment, setComment] = useState<string>('');
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
     const [prevToken, setPrevToken] = useState<string | undefined>(token);
     if (token !== prevToken) {
@@ -100,9 +99,7 @@ export const useLeaveReview = (token: string | undefined) => {
             await reviewService.createReview(payload);
             
             toast.success(t('toast_success', { defaultValue: '¡Gracias! Tu reseña ha sido enviada con éxito.' }));
-            
-            // Redirigimos al paciente al dashboard de reseñas
-            router.push(`/patient/dashboard/reviews`);
+            setIsSubmitted(true);
             
         } catch (err: any) {
             console.error("❌ Error enviando reseña:", err);
@@ -110,7 +107,7 @@ export const useLeaveReview = (token: string | undefined) => {
         } finally {
             setIsSubmitting(false);
         }
-    }, [context, rating, comment, isAnonymous, ratingPunctuality, ratingCommunication, ratingKnowledge, ratingFacilities, router, t]);
+    }, [context, rating, comment, isAnonymous, ratingPunctuality, ratingCommunication, ratingKnowledge, ratingFacilities, t]);
 
     return {
         // Estados de carga y error iniciales
@@ -136,6 +133,7 @@ export const useLeaveReview = (token: string | undefined) => {
         
         // Acciones
         isSubmitting,
+        isSubmitted,
         submitReview
     };
 };

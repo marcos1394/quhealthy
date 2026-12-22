@@ -745,6 +745,22 @@ export default function GlobalCheckoutPage() {
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>{t("trust_guarantee")}</span>
                   </div>
+                  <div className="pt-2 mt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-medium text-gray-600 dark:text-gray-300">
+                      Reseñas verificadas · CFDI disponible
+                    </span>
+                    <a
+                      href={
+                        process.env.NEXT_PUBLIC_TRUSTPILOT_PROFILE_URL ||
+                        "https://es.trustpilot.com/review/quhealthy.org"
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline shrink-0"
+                    >
+                      Trustpilot ↗
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
