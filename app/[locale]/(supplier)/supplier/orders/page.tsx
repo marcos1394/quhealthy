@@ -9,31 +9,75 @@ import {
   Search,
   Filter,
   Truck,
-  CheckCircle2,
   Calendar,
-  Layers,
-  ArrowRight,
   X,
   Package,
-  Clock,
+  MapPin,
+  Printer,
   ExternalLink,
+  Store,
+  KeyRound,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { QhSpinner } from "@/components/ui/QhSpinner";
 import { supplierService } from "@/services/supplier.service";
+import { useProviderOrders } from "@/hooks/useProviderOrders";
+import { OrderResponseDto } from "@/types/order";
 import {
   SupplierPurchaseOrder,
   PurchaseOrderStatus,
   UpdatePurchaseOrderStatusPayload,
 } from "@/types/supplier";
 
+const MARKETPLACE_CARRIERS = [
+  { value: "DHL", label: "DHL Express" },
+  { value: "FEDEX", label: "FedEx" },
+  { value: "ESTAFETA", label: "Estafeta" },
+  { value: "REDPACK", label: "Redpack" },
+  { value: "UBER_FLASH", label: "Uber Flash (Local)" },
+  { value: "IN_HOUSE", label: "Flota Interna" },
+  { value: "OTHER", label: "Otra Paquetería / Envío Directo" },
+];
+
+function formatShippingAddress(raw?: string | null): string {
+  if (!raw) return "Sin dirección registrada";
+  if (raw === "PICKUP") return "Recolección en sucursal";
+  try {
+    const parsed = JSON.parse(raw);
+    return [parsed.street, parsed.colony, parsed.city, parsed.state, parsed.zip]
+      .filter(Boolean)
+      .join(", ");
+  } catch {
+    return raw;
+  }
+}
+
 export default function SupplierOrdersPage() {
+  const [activeTab, setActiveTab] = useState<"marketplace" | "b2b">("marketplace");
   const [orders, setOrders] = useState<SupplierPurchaseOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
-  // Modal Actualizar Estatus & Tracking
+  // Marketplace Online Orders (Stripe Checkout)
+  const {
+    orders: marketplaceOrders,
+    isLoading: isLoadingMarketplace,
+    isSubmitting: isSubmittingMarketplace,
+    fetchOrders: fetchMarketplaceOrders,
+    shipOrder,
+    deliverWithPin,
+    downloadSlip,
+  } = useProviderOrders();
+
+  const [shipModalOrder, setShipModalOrder] = useState<OrderResponseDto | null>(null);
+  const [shipCarrier, setShipCarrier] = useState("ESTAFETA");
+  const [shipTracking, setShipTracking] = useState("");
+
+  const [pinModalOrder, setPinModalOrder] = useState<OrderResponseDto | null>(null);
+  const [deliveryPinInput, setDeliveryPinInput] = useState("");
+
+  // Modal Actualizar Estatus & Tracking (B2B)
   const [modalOpen, setModalOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<SupplierPurchaseOrder | null>(null);
@@ -45,7 +89,49 @@ export default function SupplierOrdersPage() {
 
   useEffect(() => {
     loadOrders();
-  }, []);
+    fetchMarketplaceOrders("Error al cargar pedidos del Marketplace.");
+  }, [fetchMarketplaceOrders]);
+
+  const handleOpenShipModal = (order: OrderResponseDto) => {
+    setShipModalOrder(order);
+    setShipCarrier(order.shippingCarrier || "ESTAFETA");
+    setShipTracking(order.trackingNumber || "");
+  };
+
+  const handleConfirmShip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shipModalOrder) return;
+    if (!shipTracking.trim()) {
+      toast.error("Ingresa el número de guía de rastreo.");
+      return;
+    }
+    const ok = await shipOrder(
+      shipModalOrder.id,
+      shipTracking.trim(),
+      `¡Guía registrada! Se envió correo con rastreo y PIN al comprador de la orden #${shipModalOrder.id}.`,
+      "No se pudo registrar el envío. Verifica los datos e intenta de nuevo.",
+      shipCarrier
+    );
+    if (ok) {
+      setShipModalOrder(null);
+      setShipTracking("");
+    }
+  };
+
+  const handleConfirmPinDelivery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinModalOrder || !deliveryPinInput.trim()) return;
+    const ok = await deliverWithPin(
+      pinModalOrder.id,
+      deliveryPinInput.trim(),
+      `Entrega de orden #${pinModalOrder.id} confirmada.`,
+      "PIN incorrecto o no se pudo confirmar la entrega."
+    );
+    if (ok) {
+      setPinModalOrder(null);
+      setDeliveryPinInput("");
+    }
+  };
 
   const loadOrders = async () => {
     try {
@@ -104,21 +190,70 @@ export default function SupplierOrdersPage() {
     return matchesSearch && matchesStatus;
   });
 
+  const filteredMarketplaceOrders = marketplaceOrders.filter((o) => {
+    const term = searchQuery.toLowerCase();
+    const matchesSearch =
+      String(o.id).includes(term) ||
+      (o.consumerName && o.consumerName.toLowerCase().includes(term)) ||
+      (o.consumerEmail && o.consumerEmail.toLowerCase().includes(term)) ||
+      (o.trackingNumber && o.trackingNumber.toLowerCase().includes(term)) ||
+      (o.items && o.items.some((i) => i.name?.toLowerCase().includes(term)));
+    const matchesStatus =
+      statusFilter === "ALL" || (o.orderStatus || "").toUpperCase() === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
   return (
     <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 font-sans">
       {/* 🚀 Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs mb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Despacho B2B & Fulfillment
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Ventas & Despacho
             </span>
-            <span className="text-xs text-slate-400">{orders.length} Órdenes Activas</span>
+            <span className="text-xs text-slate-400">
+              {marketplaceOrders.length} Ventas Marketplace · {orders.length} Órdenes B2B
+            </span>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mt-1">Órdenes de Compra (Purchase Orders)</h1>
+          <h1 className="text-2xl font-black text-slate-900 mt-1">Pedidos y Guías de Envío</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Surtido de pedidos formales, guías de paquetería y seguimiento de entregas a clínicas y hospitales.
+            Registra el número de guía de tus ventas online para notificar automáticamente al comprador con rastreo y PIN de entrega.
           </p>
+        </div>
+
+        {/* Selector de Pestañas */}
+        <div className="inline-flex bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("marketplace");
+              setStatusFilter("ALL");
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === "marketplace"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Store className="w-3.5 h-3.5" />
+            <span>Ventas Marketplace ({marketplaceOrders.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("b2b");
+              setStatusFilter("ALL");
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === "b2b"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Órdenes B2B ({orders.length})</span>
+          </button>
         </div>
       </div>
 
@@ -128,7 +263,11 @@ export default function SupplierOrdersPage() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Buscar por PO, comprador o número de guía..."
+            placeholder={
+              activeTab === "marketplace"
+                ? "Buscar por # de orden, comprador, producto o número de guía..."
+                : "Buscar por PO, comprador o número de guía..."
+            }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none"
@@ -142,19 +281,216 @@ export default function SupplierOrdersPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700 font-medium focus:outline-none"
           >
-            <option value="ALL">Todos los Estados</option>
-            <option value="ISSUED">Emitida (ISSUED)</option>
-            <option value="CONFIRMED">Confirmada (CONFIRMED)</option>
-            <option value="IN_PREPARATION">En Preparación (IN_PREPARATION)</option>
-            <option value="DISPATCHED">Despachada / En Ruta (DISPATCHED)</option>
-            <option value="DELIVERED">Entregada (DELIVERED)</option>
-            <option value="CANCELLED">Cancelada</option>
+            {activeTab === "marketplace" ? (
+              <>
+                <option value="ALL">Todos los Estados</option>
+                <option value="PROCESSING">Por Enviar (PROCESSING)</option>
+                <option value="SHIPPED">Enviado (SHIPPED)</option>
+                <option value="DELIVERED">Entregado (DELIVERED)</option>
+                <option value="PENDING_PAYMENT">Pago Pendiente</option>
+                <option value="CANCELLED">Cancelado</option>
+              </>
+            ) : (
+              <>
+                <option value="ALL">Todos los Estados</option>
+                <option value="ISSUED">Emitida (ISSUED)</option>
+                <option value="CONFIRMED">Confirmada (CONFIRMED)</option>
+                <option value="IN_PREPARATION">En Preparación (IN_PREPARATION)</option>
+                <option value="DISPATCHED">Despachada / En Ruta (DISPATCHED)</option>
+                <option value="DELIVERED">Entregada (DELIVERED)</option>
+                <option value="CANCELLED">Cancelada</option>
+              </>
+            )}
           </select>
         </div>
       </div>
 
-      {/* 📦 Orders List */}
-      {isLoading ? (
+      {/* 🛒 TAB 1: VENTAS MARKETPLACE ONLINE */}
+      {activeTab === "marketplace" ? (
+        isLoadingMarketplace ? (
+          <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 flex flex-col items-center">
+            <QhSpinner size="lg" className="text-emerald-600" />
+            <p className="text-xs font-bold text-slate-500 mt-4 animate-pulse">
+              Cargando ventas del Marketplace...
+            </p>
+          </div>
+        ) : filteredMarketplaceOrders.length === 0 ? (
+          <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 text-slate-400">
+            <Package className="w-12 h-12 mx-auto mb-3 opacity-30" />
+            <p className="text-sm font-bold text-slate-700">No hay pedidos del Marketplace en este filtro</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Aquí aparecerán tus compras pagadas desde QuHealthy Marketplace listas para registrar guía de envío.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredMarketplaceOrders.map((order) => {
+              const statusUpper = (order.orderStatus || "").toUpperCase();
+              const canShip = statusUpper === "PROCESSING";
+              const isShipped = statusUpper === "SHIPPED";
+              const isDelivered = statusUpper === "DELIVERED";
+
+              return (
+                <div
+                  key={order.id}
+                  className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                        <Package className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-black text-sm text-slate-900">
+                            Orden #{order.id}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              isDelivered
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : isShipped
+                                ? "bg-sky-50 text-sky-700 border-sky-200"
+                                : canShip
+                                ? "bg-amber-50 text-amber-800 border-amber-200"
+                                : "bg-slate-100 text-slate-600 border-slate-200"
+                            }`}
+                          >
+                            {canShip
+                              ? "LISTO PARA ENVIAR"
+                              : isShipped
+                              ? "ENVIADO"
+                              : isDelivered
+                              ? "ENTREGADO"
+                              : statusUpper}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                            Pago: {order.paymentStatus}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5">
+                          Comprador: <b>{order.consumerName || "Cliente QuHealthy"}</b>
+                          {order.consumerEmail ? ` · ${order.consumerEmail}` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-left sm:text-right">
+                      <span className="text-base font-black text-emerald-700 font-mono block">
+                        ${Number(order.totalAmount || 0).toLocaleString("es-MX", { minimumFractionDigits: 2 })} {order.currency || "MXN"}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        {order.createdAt ? new Date(order.createdAt).toLocaleString("es-MX") : ""}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="p-3.5 bg-slate-50 rounded-2xl space-y-1.5 border border-slate-100">
+                      <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">
+                        Productos ({order.items?.length || 0})
+                      </span>
+                      <div className="divide-y divide-slate-200/60">
+                        {order.items?.map((it) => (
+                          <div key={it.id} className="py-1.5 flex justify-between items-center gap-2">
+                            <div>
+                              <span className="font-bold text-slate-800 block">{it.name}</span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                Cant: {it.quantity} u.
+                              </span>
+                            </div>
+                            <span className="font-mono font-extrabold text-slate-900 shrink-0">
+                              ${Number((it.unitPrice || 0) * (it.quantity || 1)).toLocaleString("es-MX", { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 bg-slate-50 rounded-2xl space-y-2 border border-slate-100">
+                      <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">
+                        Dirección de Envío & Rastreo
+                      </span>
+                      <div className="flex items-start gap-2 text-slate-700">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span className="leading-relaxed">{formatShippingAddress(order.shippingAddress)}</span>
+                      </div>
+                      {order.trackingNumber && (
+                        <div className="pt-1.5 border-t border-slate-200/70 space-y-1">
+                          <div className="flex items-center gap-2 text-slate-700">
+                            <Truck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                            <span>
+                              Paquetería: <b>{order.shippingCarrier || "Envío directo"}</b>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 font-mono text-slate-700">
+                            <span className="text-[10px] text-slate-400">Guía:</span>
+                            <b className="text-sky-700">{order.trackingNumber}</b>
+                            {order.trackingUrl && (
+                              <a
+                                href={order.trackingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-sans font-bold text-emerald-600 hover:underline ml-1"
+                              >
+                                Rastrear <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadSlip(
+                          order.id,
+                          `Hoja de empaque de orden #${order.id} descargada.`,
+                          "No se pudo descargar la hoja de empaque."
+                        )
+                      }
+                      className="px-3.5 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Hoja de Empaque PDF</span>
+                    </button>
+
+                    {canShip && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenShipModal(order)}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Truck className="w-3.5 h-3.5" />
+                        <span>Registrar Guía y Marcar Enviado</span>
+                      </button>
+                    )}
+
+                    {isShipped && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPinModalOrder(order);
+                          setDeliveryPinInput("");
+                        }}
+                        className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Confirmar Entrega con PIN</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        /* 📦 TAB 2: ÓRDENES B2B (PURCHASE ORDERS) */
+        isLoading ? (
         <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 flex flex-col items-center">
           <QhSpinner size="lg" className="text-indigo-600" />
           <p className="text-xs font-bold text-slate-500 mt-4 animate-pulse">Cargando órdenes de compra...</p>
@@ -265,6 +601,133 @@ export default function SupplierOrdersPage() {
               </div>
             </div>
           ))}
+        </div>
+      )
+      )}
+
+      {/* 🚚 MODAL: REGISTRAR GUÍA MARKETPLACE */}
+      {shipModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider">
+                  Envío Marketplace QuHealthy
+                </span>
+                <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                  Registrar Guía · Orden #{shipModalOrder.id}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShipModalOrder(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmShip} className="space-y-3.5">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Paquetería *</label>
+                <select
+                  value={shipCarrier}
+                  onChange={(e) => setShipCarrier(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-medium"
+                >
+                  {MARKETPLACE_CARRIERS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Número de Guía / Rastreo *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej. 1234567890"
+                  value={shipTracking}
+                  onChange={(e) => setShipTracking(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-mono"
+                />
+              </div>
+
+              <p className="text-[11px] text-slate-500 bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-3 leading-relaxed">
+                Al confirmar, QuHealthy notificará automáticamente a{" "}
+                <b>{shipModalOrder.consumerName || "la compradora"}</b> con la paquetería, el enlace de rastreo, su PIN de entrega y tus datos directos de contacto.
+              </p>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShipModalOrder(null)}
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingMarketplace}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmittingMarketplace ? "Enviando..." : "Confirmar Envío"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 🔐 MODAL: CONFIRMAR ENTREGA CON PIN */}
+      {pinModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">
+                Confirmar Entrega · Orden #{pinModalOrder.id}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPinModalOrder(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleConfirmPinDelivery} className="space-y-3">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">PIN de entrega (6 dígitos)</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  placeholder="000000"
+                  value={deliveryPinInput}
+                  onChange={(e) => setDeliveryPinInput(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-mono text-center text-lg tracking-widest"
+                />
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPinModalOrder(null)}
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingMarketplace}
+                  className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2 rounded-xl cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmittingMarketplace ? "Validando..." : "Confirmar"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
