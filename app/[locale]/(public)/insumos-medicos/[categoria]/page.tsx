@@ -25,10 +25,6 @@ export const revalidate = 3600;
 
 type Params = Promise<{ locale: string; categoria: string }>;
 
-export async function generateStaticParams() {
-  return SUPPLY_CATEGORIES.map((c) => ({ categoria: c.slug }));
-}
-
 export async function generateMetadata({
   params,
 }: {
