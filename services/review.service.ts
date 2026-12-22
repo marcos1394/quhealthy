@@ -59,6 +59,24 @@ export const reviewService = {
     },
 
     /**
+     * 📦 Obtiene las reseñas aprobadas de un producto del marketplace (Público)
+     */
+    getProductReviews: async (productId: number | string, page = 0, size = 10): Promise<PageResponse<Review>> => {
+        const response = await axiosInstance.get<PageResponse<Review>>(`${BASE_URL}/product/${productId}`, {
+            params: { page, size, sort: 'createdAt,desc' }
+        });
+        return response.data;
+    },
+
+    /**
+     * ⭐ Obtiene estadísticas agregadas de reseñas de un producto (Público)
+     */
+    getProductStats: async (productId: number | string): Promise<ProviderReviewStats> => {
+        const response = await axiosInstance.get<ProviderReviewStats>(`${BASE_URL}/product/${productId}/stats`);
+        return response.data;
+    },
+
+    /**
      * 💬 Responde a una reseña existente (Solo Doctores)
      */
     replyToReview: async (reviewId: number, payload: ReplyReviewPayload): Promise<Review> => {

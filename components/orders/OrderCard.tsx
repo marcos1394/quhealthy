@@ -17,6 +17,7 @@ import {
   FileText,
   ReceiptText,
   Check,
+  Star,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ interface OrderCardProps {
   index: number;
   isUpdating: number | null;
   onMarkAsDelivered: (id: number) => void;
+  onReviewItem?: (order: any, item: any) => void;
 }
 
 function formatDate(dateString: string) {
@@ -65,6 +67,7 @@ export function OrderCard({
   index,
   isUpdating,
   onMarkAsDelivered,
+  onReviewItem,
 }: OrderCardProps) {
   const t = useTranslations("OrderCard");
 
@@ -224,13 +227,25 @@ export function OrderCard({
                   </p>
                 </div>
 
-                <div className="shrink-0 sm:text-right flex sm:flex-col justify-between sm:justify-center items-baseline sm:items-end">
-                  <p className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-white">
-                    {formatCurrency(item.unitPrice * item.quantity)}
-                  </p>
-                  <p className="text-[10px] font-mono font-semibold text-gray-400">
-                    {formatCurrency(item.unitPrice)} {t("unit_price")}
-                  </p>
+                <div className="shrink-0 sm:text-right flex sm:flex-col justify-between sm:justify-center items-baseline sm:items-end gap-1.5">
+                  <div>
+                    <p className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-white">
+                      {formatCurrency(item.unitPrice * item.quantity)}
+                    </p>
+                    <p className="text-[10px] font-mono font-semibold text-gray-400">
+                      {formatCurrency(item.unitPrice)} {t("unit_price")}
+                    </p>
+                  </div>
+                  {isDelivered && onReviewItem && (
+                    <button
+                      type="button"
+                      onClick={() => onReviewItem(order, item)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[10px] font-bold text-amber-800 dark:text-amber-300 transition-colors cursor-pointer"
+                    >
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                      <span>Calificar producto</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

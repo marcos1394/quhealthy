@@ -32,6 +32,7 @@ interface ReceiptItemDto {
   quantity: number;
   name: string;
   type: string;
+  gtin?: string;
 }
 
 interface UnifiedReceiptResponse {
@@ -41,6 +42,7 @@ interface UnifiedReceiptResponse {
   currency: string;
   paymentMethod: string;
   customerName: string;
+  customerEmail?: string;
   shippingAddress?: string;
   pickupTime?: string;
   items: ReceiptItemDto[];
@@ -160,7 +162,10 @@ export default function HybridSuccessPage() {
       {receipt && (
         <GoogleCustomerReviewsOptIn
           orderId={receipt.transactionId}
-          email={user?.email}
+          email={receipt.customerEmail || user?.email}
+          products={receipt.items
+            .filter((i) => Boolean(i.gtin))
+            .map((i) => ({ gtin: i.gtin as string }))}
           deliveryDate={(() => {
             const hasPhysical = receipt.items.some((i) => i.type === "PRODUCT");
             const d = new Date();

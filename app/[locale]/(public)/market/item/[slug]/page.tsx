@@ -33,6 +33,11 @@ import { MarketplaceFaqSection } from "./MarketplaceFaqSection";
 import { StickyBottomBar } from "./StickyBottomBar";
 import { ItemViewTracker } from "./ItemViewTracker";
 import { GuestStorefrontBanner } from "@/components/store/GuestStorefrontBanner";
+import {
+  ProductReviewsSection,
+  PublicProductReview,
+  PublicProductReviewStats,
+} from "@/components/market/ProductReviewsSection";
 
 export const revalidate = 300; // ISR 5 min: acelera TTFB para Googlebot y usuarios
 
@@ -124,6 +129,51 @@ async function getProviderItems(
   }
 }
 
+async function getProductReviewsData(productId: number | string): Promise<{
+  reviews: PublicProductReview[];
+  stats: PublicProductReviewStats;
+}> {
+  const empty = {
+    reviews: [] as PublicProductReview[],
+    stats: { averageRating: 0, totalReviews: 0, verifiedReviewCount: 0 },
+  };
+  if (!productId) return empty;
+  try {
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_API_URL || "https://api.quhealthy.org"
+    ).replace(/\/$/, "");
+    const headers = {
+      Accept: "application/json",
+      "User-Agent": "Mozilla/5.0 (compatible; QuHealthy/1.0; +Next.js Server)",
+    };
+    const [reviewsRes, statsRes] = await Promise.all([
+      fetch(`${baseUrl}/api/reviews/product/${productId}?page=0&size=10`, {
+        next: { revalidate: 300 },
+        headers,
+      }),
+      fetch(`${baseUrl}/api/reviews/product/${productId}/stats`, {
+        next: { revalidate: 300 },
+        headers,
+      }),
+    ]);
+
+    const reviewsJson = reviewsRes.ok ? await reviewsRes.json() : null;
+    const statsJson = statsRes.ok ? await statsRes.json() : null;
+
+    return {
+      reviews: Array.isArray(reviewsJson?.content) ? reviewsJson.content : [],
+      stats: {
+        averageRating: Number(statsJson?.averageRating || 0),
+        totalReviews: Number(statsJson?.totalReviews || 0),
+        verifiedReviewCount: Number(statsJson?.verifiedReviewCount || 0),
+      },
+    };
+  } catch (error) {
+    console.error("Error fetching product reviews:", error);
+    return empty;
+  }
+}
+
 type Params = Promise<{ slug: string; locale: string }>;
 
 export async function generateMetadata({
@@ -186,7 +236,7 @@ export async function generateMetadata({
           0,
           160
         )
-      : `${priceLabel ? `Precio: ${priceLabel}. ` : ""}${rawDescription ? `${rawDescription.slice(0, 115)} ` : `Compra ${cleanName}${brandText} en México con proveedores verificados. `}Envío seguro en QuHealthy.`.slice(
+      : `${priceLabel ? `Precio: ${priceLabel}. ` : ""}${rawDescription ? `${rawDescription.slice(0, 95)} ` : `Compra ${cleanName}${brandText} en México. `}Envío seguro, factura CFDI y proveedor verificado en QuHealthy.`.slice(
           0,
           160
         );
@@ -197,10 +247,19 @@ export async function generateMetadata({
     keywords: (item as any).searchTags
       ? (item as any).searchTags.join(", ")
       : `${cleanName}, ${cleanName} precio, comprar ${cleanName} México`,
+    // Evita canibalización /en/ vs /es/ en Google México mientras las fichas sean en español
+    ...(locale === "en"
+      ? {
+          robots: {
+            index: false,
+            follow: true,
+          },
+        }
+      : {}),
     openGraph: {
       title,
       description,
-      url,
+      url: canonicalEsUrl,
       siteName: "QuHealthy",
       images: [
         {
@@ -220,10 +279,9 @@ export async function generateMetadata({
     },
     alternates: {
       // Consolidar canonical de fichas en español para evitar canibalización /en/ vs /es/ en México
-      canonical: locale === "en" ? url : canonicalEsUrl,
+      canonical: canonicalEsUrl,
       languages: {
         es: canonicalEsUrl,
-        en: `https://www.quhealthy.org/en/market/item/${slug}`,
         "x-default": canonicalEsUrl,
       },
     },
@@ -243,9 +301,10 @@ export default async function MarketItemPage({
     notFound();
   }
 
-  const [providerProfile, allProviderItems] = await Promise.all([
+  const [providerProfile, allProviderItems, productReviewsData] = await Promise.all([
     getProviderProfile(item.providerId || 0),
     getProviderItems(item.providerId || 0),
+    getProductReviewsData(item.id || id),
   ]);
 
   const relatedItems = allProviderItems.filter((i) => i.id !== item.id);
@@ -254,7 +313,7 @@ export default async function MarketItemPage({
   if (item.type === "SERVICE") schemaType = "Service";
   if (item.type === "COURSE") schemaType = "Course";
 
-  const canonicalItemUrl = `https://www.quhealthy.org/${locale}/market/item/${slug}`;
+  const canonicalItemUrl = `https://www.quhealthy.org/es/market/item/${slug}`;
   const fallbackImage =
     item.imageUrl ||
     providerProfile?.bannerUrl ||
@@ -278,7 +337,7 @@ export default async function MarketItemPage({
       "@type": "Organization",
       name: providerProfile?.displayName || "QuHealthy",
       url: providerProfile?.slug
-        ? `https://www.quhealthy.org/${locale}/store/${providerProfile.slug}`
+        ? `https://www.quhealthy.org/es/store/${providerProfile.slug}`
         : "https://www.quhealthy.org",
     },
   };
@@ -287,6 +346,11 @@ export default async function MarketItemPage({
     offerSchema.itemCondition = "https://schema.org/NewCondition";
     offerSchema.shippingDetails = {
       "@type": "OfferShippingDetails",
+      shippingRate: {
+        "@type": "MonetaryAmount",
+        value: "0",
+        currency,
+      },
       shippingDestination: {
         "@type": "DefinedRegion",
         addressCountry: "MX",
@@ -320,7 +384,17 @@ export default async function MarketItemPage({
   };
 
   if (schemaType === "Product") {
-    jsonLd.sku = (item as any).sku || `QH-${item.id}`;
+    const resolvedSku = (item as any).sku || `QH-${item.id}`;
+    jsonLd.sku = resolvedSku;
+    jsonLd.mpn = (item as any).mpn || resolvedSku;
+    if ((item as any).gtin) {
+      const gtinStr = String((item as any).gtin).replace(/\D/g, "");
+      if (gtinStr.length === 13) {
+        jsonLd.gtin13 = gtinStr;
+      } else if (gtinStr.length >= 8) {
+        jsonLd.gtin = gtinStr;
+      }
+    }
     jsonLd.category = item.category || "Salud y Bienestar";
     jsonLd.brand = {
       "@type": "Brand",
@@ -328,19 +402,41 @@ export default async function MarketItemPage({
     };
   }
 
-  if (
-    providerProfile?.averageRating &&
-    providerProfile.averageRating > 0 &&
-    providerProfile?.totalReviews &&
-    providerProfile.totalReviews > 0
-  ) {
+  const productRatingValue =
+    productReviewsData.stats.totalReviews > 0
+      ? productReviewsData.stats.averageRating
+      : Number((item as any).averageRating || 0);
+  const productReviewCount =
+    productReviewsData.stats.totalReviews > 0
+      ? productReviewsData.stats.totalReviews
+      : Number((item as any).reviewCount || 0);
+
+  if (productRatingValue > 0 && productReviewCount > 0) {
     jsonLd.aggregateRating = {
       "@type": "AggregateRating",
-      ratingValue: Number(providerProfile.averageRating).toFixed(1),
-      reviewCount: providerProfile.totalReviews,
+      ratingValue: Number(productRatingValue).toFixed(1),
+      reviewCount: productReviewCount,
       bestRating: 5,
       worstRating: 1,
     };
+  }
+
+  if (schemaType === "Product" && productReviewsData.reviews.length > 0) {
+    jsonLd.review = productReviewsData.reviews.slice(0, 5).map((rev) => ({
+      "@type": "Review",
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: rev.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      author: {
+        "@type": "Person",
+        name: "Comprador Verificado QuHealthy",
+      },
+      datePublished: rev.createdAt ? rev.createdAt.slice(0, 10) : undefined,
+      reviewBody: rev.comment || "Compra verificada en QuHealthy.",
+    }));
   }
 
   const breadcrumbJsonLd = {
@@ -674,6 +770,18 @@ export default async function MarketItemPage({
           )}
 
           {isPackage && <PackageDetailsSection item={item} />}
+
+          {/* ── Reseñas Verificadas del Producto ────────────────────── */}
+          <ProductReviewsSection
+            itemName={item.name}
+            providerName={providerProfile?.displayName}
+            stats={{
+              averageRating: productRatingValue,
+              totalReviews: productReviewCount,
+              verifiedReviewCount: productReviewsData.stats.verifiedReviewCount,
+            }}
+            reviews={productReviewsData.reviews}
+          />
 
           {/* ── Preguntas Frecuentes & Garantías ─────────────────────── */}
           <MarketplaceFaqSection

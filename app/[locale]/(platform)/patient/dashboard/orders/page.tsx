@@ -2,9 +2,10 @@
 
 /* eslint-disable react-doctor/no-giant-component */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations, useLocale } from "next-intl";
+import { toast } from "react-toastify";
 import {
   Package,
   Truck,
@@ -20,12 +21,16 @@ import {
   Sparkles,
   PackageCheck,
   ReceiptText,
+  Star,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { QhSpinner } from "@/components/ui/QhSpinner";
 import { cn } from "@/lib/utils";
 import { useConsumerOrders } from "@/hooks/useConsumerOrders";
+import { reviewService } from "@/services/review.service";
+import { handleApiError } from "@/lib/handleApiError";
 
 type StatusKey =
   | "PENDING_PAYMENT"
@@ -42,9 +47,81 @@ export default function PatientOrdersPage() {
   const { orders, isLoading, isUpdating, fetchOrders, handleMarkAsDelivered } =
     useConsumerOrders();
 
+  const [reviewedOrderItemIds, setReviewedOrderItemIds] = useState<Set<number>>(
+    () => new Set()
+  );
+  const [reviewTarget, setReviewTarget] = useState<{
+    orderId: number;
+    orderItemId: number;
+    productId: number;
+    providerId: number;
+    itemName: string;
+    providerName?: string;
+  } | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+
   useEffect(() => {
     fetchOrders();
+    reviewService
+      .getMyReviews(0, 100)
+      .then((res) => {
+        const ids = new Set<number>();
+        (res?.content || []).forEach((r: any) => {
+          if (r?.orderItemId) ids.add(Number(r.orderItemId));
+        });
+        setReviewedOrderItemIds(ids);
+      })
+      .catch(() => {});
   }, [fetchOrders]);
+
+  const handleOpenReviewModal = (
+    order: (typeof orders)[number],
+    item: (typeof orders)[number]["items"][number]
+  ) => {
+    setReviewTarget({
+      orderId: order.id,
+      orderItemId: item.id,
+      productId: item.catalogItemId,
+      providerId: order.providerId,
+      itemName: item.name,
+      providerName: order.providerName,
+    });
+    setReviewRating(5);
+    setReviewComment("");
+  };
+
+  const handleSubmitProductReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewTarget || submittingReview) return;
+    if (reviewComment.trim().length < 5) {
+      toast.warn("Por favor escribe un breve comentario sobre tu compra (mínimo 5 caracteres).");
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+      await reviewService.createReview({
+        providerId: reviewTarget.providerId,
+        productId: reviewTarget.productId,
+        orderItemId: reviewTarget.orderItemId,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      setReviewedOrderItemIds((prev) => {
+        const next = new Set(prev);
+        next.add(reviewTarget.orderItemId);
+        return next;
+      });
+      toast.success("¡Gracias! Tu reseña verificada fue enviada y se publicará tras moderación.");
+      setReviewTarget(null);
+    } catch (err) {
+      handleApiError(err);
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const activeOrders = orders.filter(
     (order) => !["DELIVERED", "CANCELLED"].includes(order.orderStatus)
@@ -354,15 +431,35 @@ export default function PatientOrdersPage() {
                                   })}
                                 </p>
                               </div>
-                              <div className="shrink-0 sm:text-right flex sm:flex-col justify-between sm:justify-center items-center sm:items-end">
-                                <p className="font-bold text-gray-900 dark:text-white text-xs sm:text-sm font-mono">
-                                  {formatCurrency(
-                                    item.unitPrice * item.quantity
-                                  )}
-                                </p>
-                                <p className="text-[10px] font-semibold text-gray-400 mt-0.5 font-mono">
-                                  {formatCurrency(item.unitPrice)} {t("each")}
-                                </p>
+                              <div className="shrink-0 sm:text-right flex sm:flex-col justify-between sm:justify-center items-center sm:items-end gap-2">
+                                <div>
+                                  <p className="font-bold text-gray-900 dark:text-white text-xs sm:text-sm font-mono">
+                                    {formatCurrency(
+                                      item.unitPrice * item.quantity
+                                    )}
+                                  </p>
+                                  <p className="text-[10px] font-semibold text-gray-400 mt-0.5 font-mono">
+                                    {formatCurrency(item.unitPrice)} {t("each")}
+                                  </p>
+                                </div>
+
+                                {isDelivered && (
+                                  reviewedOrderItemIds.has(item.id) ? (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                                      <Check className="h-3 w-3" />
+                                      <span>Reseña enviada</span>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenReviewModal(order, item)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-[11px] font-bold text-amber-800 dark:text-amber-300 transition-colors cursor-pointer"
+                                    >
+                                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                                      <span>Calificar producto</span>
+                                    </button>
+                                  )
+                                )}
                               </div>
                             </li>
                           ))}
@@ -564,6 +661,105 @@ export default function PatientOrdersPage() {
         )}
 
       </div>
+
+      {/* Modal de Reseña Verificada de Producto */}
+      {reviewTarget && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-gray-800 shadow-2xl p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Compra Verificada · Pedido #{reviewTarget.orderId}
+                </span>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white mt-1 leading-snug">
+                  Calificar {reviewTarget.itemName}
+                </h3>
+                {reviewTarget.providerName && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Proveedor: {reviewTarget.providerName}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewTarget(null)}
+                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                aria-label="Cerrar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitProductReview} className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block">
+                  Tu calificación
+                </label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className="p-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-transform active:scale-95 cursor-pointer"
+                      aria-label={`${star} estrellas`}
+                    >
+                      <Star
+                        className={`h-7 w-7 ${
+                          star <= reviewRating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-gray-300 dark:text-gray-700"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="text-xs font-bold text-gray-600 dark:text-gray-400 ml-1">
+                    {reviewRating}/5
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="product-review-comment"
+                  className="text-xs font-bold text-gray-700 dark:text-gray-300 block"
+                >
+                  ¿Qué te pareció el producto y el envío?
+                </label>
+                <textarea
+                  id="product-review-comment"
+                  rows={4}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Comparte detalles sobre calidad, empaque, caducidad o tiempo de entrega para ayudar a otros médicos y compradores..."
+                  className="w-full rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-[#111] p-3 text-xs sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  required
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReviewTarget(null)}
+                  className="rounded-xl text-xs font-bold"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2"
+                >
+                  {submittingReview ? <QhSpinner size="sm" /> : <Star className="h-3.5 w-3.5 fill-white" />}
+                  <span>Enviar reseña verificada</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
