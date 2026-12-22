@@ -1,5 +1,6 @@
 import { generateSlug } from '@/lib/utils';
 import { CITY_MAP, SPECIALTY_MAP } from '@/lib/seo/programmatic';
+import { SUPPLY_CATEGORIES } from '@/lib/seo/supply-categories';
 import { MetadataRoute } from 'next';
 
 export const revalidate = 3600; // Revalida cada hora (mejor que force-dynamic)
@@ -93,6 +94,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/en/foundations`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/es/suppliers`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/en/suppliers`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
+    { url: `${baseUrl}/es/insumos-medicos`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
+    ...SUPPLY_CATEGORIES.map((cat) => ({
+      url: `${baseUrl}/es/insumos-medicos/${cat.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'daily' as const,
+      priority: 0.85,
+    })),
     { url: `${baseUrl}/es/business`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
     { url: `${baseUrl}/en/business`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
     { url: `${baseUrl}/es/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
@@ -143,10 +151,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Error generating stores for sitemap:', error);
   }
 
-  // 2. Obtener Items del catálogo (paginado hasta 300 ítems, solo /es canónico para evitar canibalización /en/ en MX)
+  // 2. Obtener Items del catálogo (paginado hasta 1000 ítems, solo /es canónico para evitar canibalización /en/ en MX)
   const seenItemSlugs = new Set<string>();
   try {
-    for (let page = 0; page < 3; page++) {
+    for (let page = 0; page < 10; page++) {
       const res = await fetchWithTimeout(
         `${apiUrl}/api/catalog/search/items?size=100&page=${page}&radiusKm=999999`
       );

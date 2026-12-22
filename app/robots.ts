@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
           '/es/*',
           '/en/*',
           '/sitemap.xml',
+          '/api/merchant/*',
         ],
         disallow: [
           '/admin/*',

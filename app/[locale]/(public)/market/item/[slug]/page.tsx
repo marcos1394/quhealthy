@@ -38,6 +38,11 @@ import {
   PublicProductReview,
   PublicProductReviewStats,
 } from "@/components/market/ProductReviewsSection";
+import {
+  getSupplyCategoryBySlug,
+  inferMedicalBrand,
+  matchProductToCategorySlug,
+} from "@/lib/seo/supply-categories";
 
 export const revalidate = 300; // ISR 5 min: acelera TTFB para Googlebot y usuarios
 
@@ -398,7 +403,11 @@ export default async function MarketItemPage({
     jsonLd.category = item.category || "Salud y Bienestar";
     jsonLd.brand = {
       "@type": "Brand",
-      name: item.manufacturer || providerProfile?.displayName || "QuHealthy",
+      name: inferMedicalBrand({
+        manufacturer: item.manufacturer,
+        name: item.name,
+        providerName: providerProfile?.displayName,
+      }),
     };
   }
 
@@ -439,29 +448,67 @@ export default async function MarketItemPage({
     }));
   }
 
+  const matchedSupplyCategory =
+    schemaType === "Product"
+      ? getSupplyCategoryBySlug(
+          matchProductToCategorySlug({
+            name: item.name,
+            description: item.description,
+            category: item.category,
+          })
+        )
+      : undefined;
+
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: locale === "en" ? "Home" : "Inicio",
-        item: `https://www.quhealthy.org/${locale}`,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Marketplace",
-        item: `https://www.quhealthy.org/${locale}/market`,
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: item.name,
-        item: canonicalItemUrl,
-      },
-    ],
+    itemListElement: matchedSupplyCategory
+      ? [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Inicio",
+            item: "https://www.quhealthy.org/es",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Insumos Médicos",
+            item: "https://www.quhealthy.org/es/insumos-medicos",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: matchedSupplyCategory.shortName,
+            item: `https://www.quhealthy.org/es/insumos-medicos/${matchedSupplyCategory.slug}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: item.name,
+            item: canonicalItemUrl,
+          },
+        ]
+      : [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: locale === "en" ? "Home" : "Inicio",
+            item: `https://www.quhealthy.org/${locale}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `https://www.quhealthy.org/${locale}/market`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: item.name,
+            item: canonicalItemUrl,
+          },
+        ],
   };
 
   const isCourse = item.type === "COURSE";
@@ -527,9 +574,18 @@ export default async function MarketItemPage({
                 : "Farmacia & Productos"}
             </Link>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-gray-400 truncate max-w-[150px]">
-              {item.category || "General"}
-            </span>
+            {matchedSupplyCategory ? (
+              <Link
+                href={`/es/insumos-medicos/${matchedSupplyCategory.slug}`}
+                className="text-gray-500 hover:text-emerald-600 transition-colors truncate max-w-[180px]"
+              >
+                {matchedSupplyCategory.shortName}
+              </Link>
+            ) : (
+              <span className="text-gray-400 truncate max-w-[150px]">
+                {item.category || "General"}
+              </span>
+            )}
             <ChevronRight className="w-3.5 h-3.5" />
             <span className="text-gray-900 dark:text-white truncate font-bold max-w-[200px]">
               {item.name}
