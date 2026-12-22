@@ -66,7 +66,7 @@ export default function SupplierDashboardPage() {
       if (orgProfile) setProfile(orgProfile);
 
       // Si aún no está registrada la empresa en el paso 1, redirigir al onboarding
-      if (obStatus && !obStatus.isRegistered) {
+      if (obStatus && !obStatus.isRegistered && !orgProfile) {
         router.push("/onboarding/supplier");
         return;
       }

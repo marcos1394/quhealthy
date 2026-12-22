@@ -46,8 +46,14 @@ export const supplierService = {
   // --- ONBOARDING & ORGANIZACIÓN ---
 
   getOnboardingStatus: async (): Promise<SupplierOnboardingStatus> => {
-    const response = await axiosInstance.get<SupplierOnboardingStatus>("/api/onboarding/supplier/status");
-    return response.data;
+    const response = await axiosInstance.get<SupplierOnboardingStatus & { registered?: boolean }>(
+      "/api/onboarding/supplier/status"
+    );
+    const data = response.data;
+    return {
+      ...data,
+      isRegistered: Boolean(data.isRegistered ?? data.registered ?? data.organizationId),
+    };
   },
 
   getProfile: async (): Promise<SupplierOrganization> => {
