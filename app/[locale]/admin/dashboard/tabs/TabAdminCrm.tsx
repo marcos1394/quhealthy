@@ -36,6 +36,7 @@ import {
   Copy,
   MessageCircle,
   Trash2,
+  ChevronUp,
   ChevronDown,
   ShieldAlert,
 } from "lucide-react";
@@ -483,10 +484,18 @@ export const TabAdminCrm: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const kanbanScrollRef = useRef<HTMLDivElement>(null);
   const kanbanLaneRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const kanbanLaneListRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const scrollKanban = (direction: "left" | "right") => {
     kanbanScrollRef.current?.scrollBy({
       left: direction === "right" ? 340 : -340,
+      behavior: "smooth",
+    });
+  };
+
+  const scrollKanbanLane = (stageKey: FunnelStage, direction: "up" | "down") => {
+    kanbanLaneListRefs.current[stageKey]?.scrollBy({
+      top: direction === "down" ? 280 : -280,
       behavior: "smooth",
     });
   };
@@ -1042,7 +1051,7 @@ export const TabAdminCrm: React.FC = () => {
             </div>
 
             {/* Lista Scrolleable de Chats */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar divide-y divide-slate-100">
               {loadingConversations ? (
                 <div className="p-10 text-center text-slate-400 space-y-2">
                   <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-500" />
@@ -1232,7 +1241,7 @@ export const TabAdminCrm: React.FC = () => {
                 )}
 
                 {/* Hilo de Mensajes */}
-                <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/40">
+                <div className="flex-1 min-h-0 p-4 overflow-y-auto overscroll-contain custom-scrollbar space-y-3 bg-slate-50/40">
                   {loadingMessages ? (
                     <div className="p-10 text-center text-slate-400">
                       <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-500" />
@@ -1600,7 +1609,7 @@ export const TabAdminCrm: React.FC = () => {
 
           <div
             ref={kanbanScrollRef}
-            className="w-full max-w-full overflow-x-auto pb-4 scroll-smooth"
+            className="w-full max-w-full overflow-x-auto overflow-y-hidden custom-scrollbar pb-4 scroll-smooth"
           >
             <div className="flex gap-4 w-max min-w-full">
               {FUNNEL_STAGES_CONFIG.map((stage) => {
@@ -1612,21 +1621,50 @@ export const TabAdminCrm: React.FC = () => {
                     ref={(el) => {
                       kanbanLaneRefs.current[stage.key] = el;
                     }}
-                    className={`w-[290px] shrink-0 border rounded-2xl p-3.5 flex flex-col h-[680px] ${stage.columnBg}`}
+                    className={`w-[290px] shrink-0 border rounded-2xl p-3.5 flex flex-col h-[min(680px,75vh)] overflow-hidden ${stage.columnBg}`}
                   >
                     {/* Stage Header */}
-                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/80">
-                      <span className={`text-xs font-bold flex items-center gap-2 ${stage.color}`}>
-                        <span className={`w-2.5 h-2.5 rounded-full ${stage.dotColor}`} />
-                        {stage.label}
+                    <div className="shrink-0 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-200/80">
+                      <span className={`text-xs font-bold flex items-center gap-2 min-w-0 truncate ${stage.color}`}>
+                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${stage.dotColor}`} />
+                        <span className="truncate">{stage.label}</span>
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-slate-700">
-                        {stageLeads.length}
-                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {stageLeads.length > 2 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => scrollKanbanLane(stage.key, "up")}
+                              className="p-0.5 rounded bg-white/90 hover:bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
+                              aria-label={`Subir en ${stage.label}`}
+                              title="Desplazar tarjetas hacia arriba"
+                            >
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => scrollKanbanLane(stage.key, "down")}
+                              className="p-0.5 rounded bg-white/90 hover:bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
+                              aria-label={`Bajar en ${stage.label}`}
+                              title="Desplazar tarjetas hacia abajo"
+                            >
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-slate-700">
+                          {stageLeads.length}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Tarjetas de Leads */}
-                    <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                    <div
+                      ref={(el) => {
+                        kanbanLaneListRefs.current[stage.key] = el;
+                      }}
+                      className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar space-y-2.5 pr-1.5"
+                    >
                       {stageLeads.length === 0 ? (
                         <div className="h-28 flex items-center justify-center border-2 border-dashed border-slate-200/90 bg-white/50 rounded-xl text-[11px] text-slate-400 font-medium">
                           Sin prospectos
