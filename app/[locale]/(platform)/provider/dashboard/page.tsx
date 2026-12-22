@@ -63,19 +63,41 @@ export default function DashboardPage() {
   const dateLocale = locale === "es" ? es : enUS;
   const [dateRange, setDateRange] = useState("this_month");
 
-  const { data, visitsData, isLoading, refetch } = useDashboardData(dateRange);
-  const { appointments: allAppointments } = useProviderAppointments();
-
   const { isStaff, roleLabel } = useProviderRole();
-  const { user } = useSessionStore();
+  const { user, role } = useSessionStore();
+  const normalizedRole = (role as string) || "";
+  const specializedRedirectTarget =
+    normalizedRole === "ROLE_SUPPLIER" || normalizedRole === "SUPPLIER"
+      ? `/${locale}/supplier/dashboard`
+      : normalizedRole === "ROLE_LABORATORY" || normalizedRole === "LABORATORY"
+      ? `/${locale}/laboratory/dashboard`
+      : normalizedRole === "ROLE_FOUNDATION" || normalizedRole === "FOUNDATION"
+      ? `/${locale}/foundation/dashboard`
+      : null;
+
+  const isClinicalDashboardAllowed = !specializedRedirectTarget;
+
+  const { data, visitsData, isLoading, refetch } = useDashboardData(
+    dateRange,
+    isClinicalDashboardAllowed
+  );
+  const { appointments: allAppointments } = useProviderAppointments(
+    isClinicalDashboardAllowed
+  );
+
+  useEffect(() => {
+    if (specializedRedirectTarget) {
+      router.replace(specializedRedirectTarget);
+    }
+  }, [specializedRedirectTarget, router]);
 
   const [isNewAppointmentModalOpen, setIsNewAppointmentModalOpen] =
     useState(false);
   const [needsPrescriptionSetup, setNeedsPrescriptionSetup] = useState(false);
 
-  // Verificar si ya tiene logo o color — omitir para STAFF
+  // Verificar si ya tiene logo o color — omitir para STAFF y roles especializados
   useEffect(() => {
-    if (isStaff) return;
+    if (isStaff || !isClinicalDashboardAllowed) return;
     const checkPrescriptionSetup = async () => {
       try {
         const status = await onboardingService.getOnboardingStatus();
@@ -92,10 +114,10 @@ export default function DashboardPage() {
       }
     };
     checkPrescriptionSetup();
-  }, [isStaff]);
+  }, [isStaff, isClinicalDashboardAllowed]);
 
-  // ─── ESTADO 1: CARGANDO ────────────────────────────────────────────────
-  if (isLoading) {
+  // ─── ESTADO 1: CARGANDO O REDIRIGIENDO A PORTAL ESPECIALIZADO ──────────
+  if (isLoading || specializedRedirectTarget) {
     return (
       <div className="min-h-[70vh] flex flex-col justify-center items-center bg-gray-50/50 dark:bg-[#050505] transition-colors selection:bg-emerald-200 dark:selection:bg-emerald-900/30">
         <QhSpinner size="lg" className="text-emerald-600 dark:text-emerald-400" />

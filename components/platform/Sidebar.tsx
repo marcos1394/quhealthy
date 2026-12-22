@@ -399,7 +399,18 @@ export const Sidebar = ({
 
     if (result.success) {
       toast.success(t("profile_switched_successfully"), { autoClose: 2000 });
-      router.push(isConsumer ? "/provider/dashboard" : "/patient/dashboard");
+      const nextRole = (result.role || useSessionStore.getState().role || "") as string;
+      if (nextRole === "ROLE_SUPPLIER" || nextRole === "SUPPLIER") {
+        router.push("/supplier/dashboard");
+      } else if (nextRole === "ROLE_LABORATORY" || nextRole === "LABORATORY") {
+        router.push("/laboratory/dashboard");
+      } else if (nextRole === "ROLE_FOUNDATION" || nextRole === "FOUNDATION") {
+        router.push("/foundation/dashboard");
+      } else if (nextRole === "ROLE_PROVIDER" || nextRole === "ROLE_STAFF" || nextRole === "PROVIDER") {
+        router.push("/provider/dashboard");
+      } else {
+        router.push("/patient/dashboard");
+      }
     } else {
       setIsSwitchingProfile(false);
       if (result.error === "PROFILE_NOT_FOUND") {

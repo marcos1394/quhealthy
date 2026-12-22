@@ -6,14 +6,18 @@ import { ProviderDashboardResponse } from '@/types/dashboard';
 import { analyticsService } from '@/services/analytics.service';
 import { useSessionStore } from '@/stores/SessionStore';
 
-export const useDashboardData = (dateRange: string = 'this_month') => {
+export const useDashboardData = (dateRange: string = 'this_month', enabled: boolean = true) => {
   const [data, setData] = useState<ProviderDashboardResponse | null>(null);
   const [visitsData, setVisitsData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(enabled);
   const [error, setError] = useState<string | null>(null);
   const { user } = useSessionStore();
 
   const fetchData = useCallback(async () => {
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     
@@ -38,7 +42,7 @@ export const useDashboardData = (dateRange: string = 'this_month') => {
     } finally {
       setIsLoading(false);
     }
-  }, [dateRange, user?.id]); 
+  }, [dateRange, user?.id, enabled]); 
 
   // Ejecutar al montar el componente
   useEffect(() => {

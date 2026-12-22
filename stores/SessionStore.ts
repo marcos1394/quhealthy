@@ -64,7 +64,7 @@ interface SessionState {
   setLoading: (loading: boolean) => void;
   initializeSession: () => Promise<void>;
   forceRefreshSession: () => Promise<void>;
-  switchRoleProfile: () => Promise<{ success: boolean; error?: string }>;
+  switchRoleProfile: () => Promise<{ success: boolean; role?: string; error?: string }>;
 }
 
 export const useSessionStore = create<SessionState>()(
@@ -272,7 +272,7 @@ export const useSessionStore = create<SessionState>()(
             isAuthenticated: true,
           });
           
-          return { success: true };
+          return { success: true, role: response.role };
         } catch (error: any) {
           console.error('⚠️ [Auth] Falló el cambio de perfil', error);
           if (error.response?.status === 404) {

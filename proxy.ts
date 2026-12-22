@@ -122,6 +122,21 @@ export function proxy(request: NextRequest) {
     }
   }
 
+  // 🛡️ Redirección en borde si un Supplier/Laboratory/Foundation intenta abrir /provider/dashboard
+  const isClinicalProviderDashboard = /^\/([a-zA-Z]{2}\/)?provider\/dashboard(\/|$)/.test(pathname);
+  if (isClinicalProviderDashboard && isTokenPresent) {
+    const userRole = request.cookies.get('__Secure-userRole')?.value;
+    if (userRole === 'ROLE_SUPPLIER' || userRole === 'SUPPLIER') {
+      return NextResponse.redirect(new URL(`${currentLocale}/supplier/dashboard`, request.url));
+    }
+    if (userRole === 'ROLE_LABORATORY' || userRole === 'LABORATORY') {
+      return NextResponse.redirect(new URL(`${currentLocale}/laboratory/dashboard`, request.url));
+    }
+    if (userRole === 'ROLE_FOUNDATION' || userRole === 'FOUNDATION') {
+      return NextResponse.redirect(new URL(`${currentLocale}/foundation/dashboard`, request.url));
+    }
+  }
+
   // 🛡️ Lógica Anti-rebote (Con token intentando ir a Login/Registro)
   const isExpired = request.nextUrl.searchParams.get('expired') === 'true';
   

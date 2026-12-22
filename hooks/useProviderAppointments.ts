@@ -30,11 +30,15 @@ export const saveApptTime = (appointmentId: number | string, field: 'arrivedAt' 
   }
 };
 
-export const useProviderAppointments = () => {
+export const useProviderAppointments = (enabled: boolean = true) => {
   const [appointments, setAppointments] = useState<ProviderAppointment[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(enabled);
 
   const fetchAppointments = useCallback(async (showLoader = true) => {
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
     if (showLoader) setIsLoading(true);
     
     try {
@@ -57,10 +61,11 @@ export const useProviderAppointments = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [enabled]);
 
   // Carga inicial al montar y polling cada 15 segundos para actualizaciones en tiempo real (ej. paciente entra a sala de espera)
   useEffect(() => {
+    if (!enabled) return;
     fetchAppointments();
     
     const interval = setInterval(() => {
@@ -68,7 +73,7 @@ export const useProviderAppointments = () => {
     }, 15000);
     
     return () => clearInterval(interval);
-  }, [fetchAppointments]);
+  }, [fetchAppointments, enabled]);
 
   return {
     appointments,
