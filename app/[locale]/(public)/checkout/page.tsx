@@ -23,6 +23,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
+  Phone,
+  Mail,
+  RotateCcw,
 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
@@ -54,6 +57,23 @@ export default function GlobalCheckoutPage() {
 
   const [mounted, setMounted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [sellerProfiles, setSellerProfiles] = useState<
+    Record<
+      number,
+      {
+        displayName?: string;
+        slug?: string;
+        contactPhone?: string;
+        contactEmail?: string;
+        whatsappEnabled?: boolean;
+        deliveryTimeMinDays?: number;
+        deliveryTimeMaxDays?: number;
+        shippingPolicy?: string;
+        returnPolicy?: string;
+        returnWindowDays?: number;
+      }
+    >
+  >({});
 
   const themeColor = cart[0]?.providerColor || "#059669";
 
@@ -127,6 +147,46 @@ export default function GlobalCheckoutPage() {
   const providerGroups = getProviderGroups();
   const totalPrice = getTotalPrice();
   const totalItems = getTotalItemCount();
+
+  useEffect(() => {
+    if (!mounted || providerGroups.length === 0) return;
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_API_URL || "https://api.quhealthy.org"
+    ).replace(/\/$/, "");
+    const ids = Array.from(
+      new Set(
+        providerGroups
+          .map((g) => Number(g.providerId))
+          .filter((id) => Number.isFinite(id) && id > 0)
+      )
+    );
+    if (ids.length === 0) return;
+    let cancelled = false;
+    Promise.all(
+      ids.map(async (pid) => {
+        try {
+          const res = await fetch(`${baseUrl}/api/catalog/store/profile/${pid}`, {
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) return [pid, null] as const;
+          const data = await res.json();
+          return [pid, data] as const;
+        } catch {
+          return [pid, null] as const;
+        }
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      const next: Record<number, any> = {};
+      for (const [pid, data] of entries) {
+        if (data) next[pid] = data;
+      }
+      setSellerProfiles((prev) => ({ ...prev, ...next }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mounted, providerGroups.length]);
 
   const PICKUP_TIMES = [
     "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
@@ -339,7 +399,14 @@ export default function GlobalCheckoutPage() {
                   </span>
                 </div>
 
-                {providerGroups.map((group, groupIdx) => (
+                {providerGroups.map((group, groupIdx) => {
+                  const sellerProfile = sellerProfiles[Number(group.providerId)];
+                  const minDays = sellerProfile?.deliveryTimeMinDays ?? 2;
+                  const maxDays = sellerProfile?.deliveryTimeMaxDays ?? 5;
+                  const groupHasPhysical = group.items.some(
+                    (i) => i.type === "PRODUCT" && (i as any).isDigital !== true
+                  );
+                  return (
                   <motion.div
                     layout
                     key={group.providerSlug || group.providerId || groupIdx}
@@ -353,11 +420,11 @@ export default function GlobalCheckoutPage() {
                           style={{ backgroundColor: group.providerColor || "#059669" }}
                         />
                         <div>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                            {t("provider_section_title")}
+                          <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                            {groupHasPhysical ? "Vendido y enviado directamente por" : t("provider_section_title")}
                           </p>
                           <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                            {group.providerName}
+                            {sellerProfile?.displayName || group.providerName}
                           </h3>
                         </div>
                       </div>
@@ -365,6 +432,55 @@ export default function GlobalCheckoutPage() {
                         Subtotal: ${group.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
+
+                    {/* Plazo de entrega, devoluciones y contacto directo del proveedor */}
+                    {groupHasPhysical && (
+                      <div className="rounded-2xl bg-gray-50/80 dark:bg-[#121212] border border-gray-200/60 dark:border-gray-800 p-3.5 space-y-2 text-[11px] text-gray-600 dark:text-gray-300">
+                        <div className="flex items-start gap-2">
+                          <Truck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong className="text-gray-900 dark:text-white">
+                              Entrega estimada: {minDays} a {maxDays} días hábiles.
+                            </strong>{" "}
+                            {sellerProfile?.shippingPolicy ||
+                              "El proveedor gestionará el empaque, envío con guía de rastreo y factura CFDI."}
+                          </span>
+                        </div>
+                        {sellerProfile?.returnPolicy && (
+                          <div className="flex items-start gap-2">
+                            <RotateCcw className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>
+                              <strong className="text-gray-900 dark:text-white">
+                                Devoluciones ({sellerProfile.returnWindowDays ?? 7} días):
+                              </strong>{" "}
+                              {sellerProfile.returnPolicy}
+                            </span>
+                          </div>
+                        )}
+                        {(sellerProfile?.contactPhone || sellerProfile?.contactEmail) && (
+                          <div className="flex flex-wrap items-center gap-3 pt-1 border-t border-gray-200/60 dark:border-gray-800 text-[11px]">
+                            <span className="font-bold text-gray-700 dark:text-gray-200">
+                              Contacto del proveedor:
+                            </span>
+                            {sellerProfile.contactPhone && (
+                              <span className="inline-flex items-center gap-1 font-medium">
+                                <Phone className="w-3 h-3 text-emerald-600" />
+                                {sellerProfile.contactPhone}
+                              </span>
+                            )}
+                            {sellerProfile.contactEmail && (
+                              <span className="inline-flex items-center gap-1 font-medium">
+                                <Mail className="w-3 h-3 text-emerald-600" />
+                                {sellerProfile.contactEmail}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                          QuHealthy procesa y protege tu pago como marketplace; el despacho y atención posventa corresponden directamente a {sellerProfile?.displayName || group.providerName}.
+                        </p>
+                      </div>
+                    )}
 
                     {/* Artículos de este Proveedor */}
                     <div className="space-y-3 divide-y divide-gray-50 dark:divide-gray-800/50">
@@ -455,7 +571,8 @@ export default function GlobalCheckoutPage() {
                       })}
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* ── SECCIÓN DE LOGÍSTICA DE ENTREGA (SOLO SI HAY FÍSICOS) ─ */}

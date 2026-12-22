@@ -698,13 +698,24 @@ export default async function MarketItemPage({
                   {item.name}
                 </h1>
                 {providerProfile?.displayName && (
-                  <Link
-                    href={`/${locale}/store/${providerProfile.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
-                  >
-                    <span>Impartido / Emitido por {providerProfile.displayName}</span>
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/${locale}/store/${providerProfile.slug}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/60 px-3 py-1 rounded-full hover:underline"
+                    >
+                      <span>
+                        {isProduct
+                          ? `Vendido y enviado por ${providerProfile.displayName}`
+                          : `Impartido / Emitido por ${providerProfile.displayName}`}
+                      </span>
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    </Link>
+                    {isProduct && (
+                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                        vía QuHealthy Marketplace
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -803,14 +814,37 @@ export default async function MarketItemPage({
                 </div>
               </div>
 
-              {/* ── Garantía Médica QuHealthy ────────────────────────── */}
+              {/* ── Garantía Médica / Marketplace QuHealthy ────────────────── */}
               <div className="pt-4 border-t border-gray-100 dark:border-gray-800 space-y-2.5 text-xs text-gray-500 dark:text-gray-400">
+                {isProduct ? (
+                  <>
+                    <div className="flex items-start gap-2.5">
+                      <Package className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong className="text-gray-800 dark:text-gray-200">
+                          Entrega estimada: {providerProfile?.deliveryTimeMinDays ?? 2} a {providerProfile?.deliveryTimeMaxDays ?? 5} días hábiles
+                        </strong>{" "}
+                        · Empaque, envío y factura CFDI gestionados directamente por{" "}
+                        <strong className="text-gray-800 dark:text-gray-200">
+                          {providerProfile?.displayName || "el proveedor verificado"}
+                        </strong>.
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        Devoluciones dentro de {providerProfile?.returnWindowDays ?? 7} días naturales según política del proveedor · QuHealthy protege tu pago como marketplace intermediario.
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Especialista verificado con Cédula Profesional SEP y NOM-004</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Especialista verificado con Cédula Profesional SEP y NOM-004</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Building2 className="w-4 h-4 text-emerald-600" />
+                  <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>Transacción protegida con Stripe y Cifrado Bancario AES-256</span>
                 </div>
               </div>

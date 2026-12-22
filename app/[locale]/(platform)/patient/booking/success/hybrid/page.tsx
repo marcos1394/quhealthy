@@ -17,6 +17,11 @@ import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
+  Phone,
+  Mail,
+  MessageCircle,
+  Store,
+  RotateCcw,
 } from "lucide-react";
 
 import { useBookingStore } from "@/hooks/useBookingStore";
@@ -35,6 +40,20 @@ interface ReceiptItemDto {
   gtin?: string;
 }
 
+interface SellerInfoDto {
+  providerId: number;
+  displayName: string;
+  slug?: string;
+  phone?: string;
+  email?: string;
+  whatsappEnabled?: boolean;
+  deliveryTimeMinDays?: number;
+  deliveryTimeMaxDays?: number;
+  shippingPolicy?: string;
+  returnPolicy?: string;
+  returnWindowDays?: number;
+}
+
 interface UnifiedReceiptResponse {
   transactionId: string;
   date: string;
@@ -46,6 +65,7 @@ interface UnifiedReceiptResponse {
   shippingAddress?: string;
   pickupTime?: string;
   items: ReceiptItemDto[];
+  sellers?: SellerInfoDto[];
 }
 
 export default function HybridSuccessPage() {
@@ -248,6 +268,103 @@ export default function HybridSuccessPage() {
                       }
                     })()}
                   </p>
+                </div>
+              )}
+
+              {/* Información del Proveedor (Marketplace Transparency) */}
+              {receipt.sellers && receipt.sellers.length > 0 && (
+                <div className="space-y-4">
+                  {receipt.sellers.map((seller) => {
+                    const digits = (seller.phone || "").replace(/\D/g, "");
+                    const waPhone = digits.length === 10 ? `52${digits}` : digits;
+                    const waLink =
+                      waPhone && seller.whatsappEnabled !== false
+                        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(
+                            `Hola ${seller.displayName}, acabo de realizar un pedido en QuHealthy Marketplace (folio ${receipt.transactionId.slice(0, 18)}) y quisiera coordinar el seguimiento de mi envío.`
+                          )}`
+                        : null;
+
+                    return (
+                      <div
+                        key={seller.providerId}
+                        className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <Store className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                Vendido y enviado directamente por
+                              </p>
+                              <h3 className="text-base font-extrabold text-gray-900 dark:text-white">
+                                {seller.displayName}
+                              </h3>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                          <strong>Tiempo estimado de entrega:</strong>{" "}
+                          {seller.deliveryTimeMinDays ?? 2} a {seller.deliveryTimeMaxDays ?? 5} días hábiles.{" "}
+                          {seller.shippingPolicy ||
+                            "El proveedor preparará tu pedido y recibirás tu número de guía por correo en cuanto sea despachado."}
+                        </p>
+
+                        {seller.returnPolicy && (
+                          <div className="flex items-start gap-2 text-[11px] text-gray-600 dark:text-gray-400">
+                            <RotateCcw className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>
+                              <strong>Devoluciones ({seller.returnWindowDays ?? 7} días):</strong>{" "}
+                              {seller.returnPolicy}
+                            </span>
+                          </div>
+                        )}
+
+                        {(seller.phone || seller.email) && (
+                          <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-900/40 space-y-2">
+                            <p className="text-[11px] font-bold text-gray-800 dark:text-gray-200">
+                              ¿Dudas sobre tu fecha de envío o factura CFDI? Contacta directo a {seller.displayName}:
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {waLink && (
+                                <a
+                                  href={waLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition-colors"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <span>WhatsApp</span>
+                                </a>
+                              )}
+                              {seller.phone && (
+                                <a
+                                  href={`tel:${seller.phone.replace(/\s+/g, "")}`}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#0a0a0a] text-gray-800 dark:text-gray-200 px-3 py-2 text-xs font-semibold"
+                                >
+                                  <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>{seller.phone}</span>
+                                </a>
+                              )}
+                              {seller.email && (
+                                <a
+                                  href={`mailto:${seller.email}`}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#0a0a0a] text-gray-800 dark:text-gray-200 px-3 py-2 text-xs font-semibold"
+                                >
+                                  <Mail className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>{seller.email}</span>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                          QuHealthy es el marketplace que protege tu pago; la logística, entrega y facturación son atendidas directamente por {seller.displayName}.
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

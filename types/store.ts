@@ -58,6 +58,11 @@ export interface StoreProfile {
   returnWindowDays?: number;
   returnRefundPercent?: number;
   returnPolicyType?: string;
+  shippingPolicy?: string | null;
+  deliveryTimeMinDays?: number;
+  deliveryTimeMaxDays?: number;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
 }
 
 export interface UploadMediaResponse {

@@ -124,6 +124,23 @@ export default function ContactPage() {
               {/* Tarjetas de Información de Contacto */}
               <div className="space-y-4 pt-2">
                 
+                {/* Aviso de Marketplace: Pedidos y Envíos */}
+                <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-2xl p-5 shadow-sm space-y-2.5">
+                  <h3 className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+                    ¿Preguntas sobre un pedido o fecha de entrega?
+                  </h3>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                    <strong>QuHealthy es un marketplace</strong> que conecta a compradores con proveedores verificados. Cada proveedor gestiona directamente el envío, número de guía y factura CFDI de sus productos.
+                  </p>
+                  <Link
+                    href="/patient/dashboard/orders"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline pt-0.5"
+                  >
+                    <span>Ir a Mis Pedidos para ver tu guía y contactar al proveedor</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+
                 {/* Email Card */}
                 <div className="bg-white dark:bg-[#0a0a0a] border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm flex items-start gap-4 hover:border-emerald-500/30 transition-all">
                   <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-sm">

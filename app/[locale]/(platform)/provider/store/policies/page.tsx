@@ -41,11 +41,14 @@ export default function PoliciesSetupPage() {
   const [refundPercent, setRefundPercent] = useState(100);
   const [cancellationPolicyType, setCancellationPolicyType] = useState("FLEXIBLE");
 
-  // Estados de Política de Devolución (Productos / Insumos)
+  // Estados de Política de Devolución y Envíos (Productos / Insumos)
   const [returnText, setReturnText] = useState("");
   const [returnWindowDays, setReturnWindowDays] = useState(7);
   const [returnRefundPercent, setReturnRefundPercent] = useState(100);
   const [returnPolicyType, setReturnPolicyType] = useState("STANDARD_7_DAYS");
+  const [shippingPolicy, setShippingPolicy] = useState("");
+  const [deliveryTimeMinDays, setDeliveryTimeMinDays] = useState(2);
+  const [deliveryTimeMaxDays, setDeliveryTimeMaxDays] = useState(5);
 
   const [activeTab, setActiveTab] = useState<"cancellation" | "return">(
     isSupplierRole ? "return" : "cancellation"
@@ -62,6 +65,9 @@ export default function PoliciesSetupPage() {
       setReturnWindowDays(profile.returnWindowDays ?? 7);
       setReturnRefundPercent(profile.returnRefundPercent ?? 100);
       setReturnPolicyType(profile.returnPolicyType || "STANDARD_7_DAYS");
+      setShippingPolicy(profile.shippingPolicy || "");
+      setDeliveryTimeMinDays(profile.deliveryTimeMinDays ?? 2);
+      setDeliveryTimeMaxDays(profile.deliveryTimeMaxDays ?? 5);
 
       if (isSupplierRole) {
         setActiveTab("return");
@@ -84,6 +90,9 @@ export default function PoliciesSetupPage() {
       returnWindowDays,
       returnRefundPercent,
       returnPolicyType,
+      shippingPolicy: shippingPolicy.trim() || undefined,
+      deliveryTimeMinDays,
+      deliveryTimeMaxDays,
     });
 
     if (success) {
@@ -248,6 +257,62 @@ export default function PoliciesSetupPage() {
                 policyType={returnPolicyType}
                 onChangePolicyType={setReturnPolicyType}
               />
+
+              {/* Plazos aproximados de entrega y política de envíos (Marketplace) */}
+              <div className="p-6 md:p-8 border-t border-gray-100 dark:border-gray-800 space-y-5 bg-gray-50/40 dark:bg-[#050505]">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                    Tiempos Estimados de Entrega y Política de Envíos
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Se muestran en cada producto, checkout, correo de confirmación y Mis Pedidos para que tus compradores sepan exactamente cuándo recibirán su compra.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block">
+                      Entrega mínima (días hábiles)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={deliveryTimeMinDays}
+                      onChange={(e) => setDeliveryTimeMinDays(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0a0a0a] px-3.5 text-sm font-semibold text-gray-900 dark:text-white"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block">
+                      Entrega máxima (días hábiles)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      value={deliveryTimeMaxDays}
+                      onChange={(e) =>
+                        setDeliveryTimeMaxDays(Math.max(deliveryTimeMinDays, Number(e.target.value) || deliveryTimeMinDays))
+                      }
+                      className="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0a0a0a] px-3.5 text-sm font-semibold text-gray-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block">
+                    Detalles de envío, cobertura y facturación CFDI
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={shippingPolicy}
+                    onChange={(e) => setShippingPolicy(e.target.value)}
+                    placeholder="Ej. Envíos a todo México por DHL / Estafeta en 2 a 5 días hábiles tras confirmación de pago. Factura CFDI disponible."
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0a0a0a] p-3.5 text-xs text-gray-900 dark:text-white leading-relaxed"
+                  />
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

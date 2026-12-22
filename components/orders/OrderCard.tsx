@@ -18,6 +18,11 @@ import {
   ReceiptText,
   Check,
   Star,
+  Store,
+  Phone,
+  Mail,
+  MessageCircle,
+  RotateCcw,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -168,11 +173,12 @@ export function OrderCard({
               </span>
             </div>
 
-            <p className="text-xs font-semibold text-gray-400">
-              {formatDate(order.createdAt)}
+            <p className="text-xs font-semibold text-gray-400 flex flex-wrap items-center gap-2">
+              <span>{formatDate(order.createdAt)}</span>
               {order.providerName && (
-                <span className="text-gray-700 dark:text-gray-300 ml-2 font-bold">
-                  [{order.providerName}]
+                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/60 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                  <Store className="h-3 w-3" />
+                  <span>Vendido y enviado por {order.providerName}</span>
                 </span>
               )}
             </p>
@@ -293,6 +299,82 @@ export function OrderCard({
                 <p className="text-xs font-semibold text-amber-800 dark:text-amber-400">
                   {t("no_address")}
                 </p>
+              </div>
+            )}
+
+            {/* Plazo de entrega estimado y política de devoluciones */}
+            <div className="rounded-2xl bg-white dark:bg-[#0a0a0a] border border-gray-200/70 dark:border-gray-800 p-3.5 space-y-2 text-[11px]">
+              <div className="flex items-start gap-2 text-gray-700 dark:text-gray-300">
+                <Truck className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-gray-900 dark:text-white">
+                    Entrega estimada: {order.deliveryTimeMinDays ?? 2} a {order.deliveryTimeMaxDays ?? 5} días hábiles
+                  </p>
+                  {order.shippingPolicy && (
+                    <p className="text-gray-500 dark:text-gray-400 leading-relaxed mt-0.5">
+                      {order.shippingPolicy}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {order.returnPolicy && (
+                <div className="flex items-start gap-2 text-gray-600 dark:text-gray-400 pt-1.5 border-t border-gray-100 dark:border-gray-800">
+                  <RotateCcw className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-gray-800 dark:text-gray-200">
+                      Devoluciones ({order.returnWindowDays ?? 7} días):
+                    </strong>{" "}
+                    {order.returnPolicy}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Contacto directo con el proveedor */}
+            {(order.providerPhone || order.providerEmail) && (
+              <div className="rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/50 p-3.5 space-y-2">
+                <p className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
+                  ¿Dudas sobre tu envío o factura? Contacta a {order.providerName || "tu proveedor"}:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {order.providerPhone && order.providerWhatsappEnabled !== false && (() => {
+                    const digits = String(order.providerPhone).replace(/\D/g, "");
+                    const waPhone = digits.length === 10 ? `52${digits}` : digits;
+                    if (!waPhone) return null;
+                    const waHref = `https://wa.me/${waPhone}?text=${encodeURIComponent(
+                      `Hola ${order.providerName || ""}, te contacto respecto a mi pedido #${order.id} realizado en QuHealthy.`
+                    )}`;
+                    return (
+                      <a
+                        href={waHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-[11px] font-bold transition-colors"
+                      >
+                        <MessageCircle className="h-3 w-3" />
+                        <span>WhatsApp</span>
+                      </a>
+                    );
+                  })()}
+                  {order.providerPhone && (
+                    <a
+                      href={`tel:${String(order.providerPhone).replace(/\s+/g, "")}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#0a0a0a] text-gray-800 dark:text-gray-200 px-2.5 py-1.5 text-[11px] font-semibold"
+                    >
+                      <Phone className="h-3 w-3 text-emerald-600" />
+                      <span>{order.providerPhone}</span>
+                    </a>
+                  )}
+                  {order.providerEmail && (
+                    <a
+                      href={`mailto:${order.providerEmail}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#0a0a0a] text-gray-800 dark:text-gray-200 px-2.5 py-1.5 text-[11px] font-semibold truncate max-w-full"
+                    >
+                      <Mail className="h-3 w-3 text-emerald-600 shrink-0" />
+                      <span className="truncate">{order.providerEmail}</span>
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
