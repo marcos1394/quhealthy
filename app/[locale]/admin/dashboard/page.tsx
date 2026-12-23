@@ -32,6 +32,7 @@ import {
 } from "@/services/admin.service";
 import { AdminHeader } from "./components/AdminHeader";
 import { AdminSidebar, AdminTab } from "./components/AdminSidebar";
+import { exportPlatformExecutiveReportXlsx } from "@/lib/admin-report-export";
 import type { SocialOverviewSnapshot } from "./tabs/TabCommandCenter";
 import type { GrowthSubTab } from "./tabs/TabGrowthSeo";
 
@@ -392,6 +393,24 @@ export default function AdminDashboardPage() {
     }
   }, [activeTab, businessSubTab, transactions.length]);
 
+  const [isExportingReport, setIsExportingReport] = useState(false);
+
+  const handleExportPlatformReport = async () => {
+    setIsExportingReport(true);
+    try {
+      const days =
+        selectedPeriod === "7d" ? 7 : selectedPeriod === "90d" ? 90 : 30;
+      const report = await adminService.getPlatformExecutiveReport(days);
+      const filename = await exportPlatformExecutiveReportXlsx(report, economics);
+      toast.success(`Reporte ejecutivo descargado: ${filename}`);
+    } catch (err) {
+      console.error("Error exportando reporte ejecutivo de plataforma", err);
+      toast.error("No se pudo generar el reporte ejecutivo. Intenta de nuevo.");
+    } finally {
+      setIsExportingReport(false);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL || "https://api.quhealthy.org"}/api/auth/logout`, {
@@ -453,6 +472,8 @@ export default function AdminDashboardPage() {
         onSelectPeriod={handlePeriodChange}
         onRefresh={() => loadAllData()}
         isRefreshing={isRefreshing}
+        onExportReport={handleExportPlatformReport}
+        isExportingReport={isExportingReport}
         onLogout={handleLogout}
         onToggleMobileMenu={() => setMobileSidebarOpen((prev) => !prev)}
         isMobileOpen={mobileSidebarOpen}

@@ -985,4 +985,205 @@ export const adminService = {
     );
     return response.data;
   },
+
+  // =========================================================================
+  // 📊 REPORTE EJECUTIVO INTEGRAL DE PLATAFORMA (EXPORTACIÓN EXCEL)
+  // =========================================================================
+  getPlatformExecutiveReport: async (
+    days: number = 30
+  ): Promise<PlatformExecutiveReportDTO> => {
+    const response = await axiosInstance.get<PlatformExecutiveReportDTO>(
+      `/api/intelligence/admin/platform-report?days=${days}`
+    );
+    return response.data;
+  },
 };
+
+export interface PlatformExecutiveReportDTO {
+  generatedAt: string;
+  periodDays: number;
+  summary: {
+    totalConsumers: number;
+    verifiedConsumers: number;
+    totalProviders: number;
+    verifiedProviders: number;
+    onboardingApprovedProviders: number;
+    storesCreated: number;
+    storesVisible: number;
+    providersWithCatalog: number;
+    providersWithSchedules: number;
+    providersWithStripeConnect: number;
+    activeCatalogItems: number;
+    totalSuppliers: number;
+    totalFoundations: number;
+    totalClinicStaff: number;
+    activeSubscriptions: number;
+    expiredActiveSubscriptions: number;
+    trialingSubscriptions: number;
+    paidOrdersCount: number;
+    paidOrdersGmv: number;
+    pendingOrdersCount: number;
+    pendingOrdersAmount: number;
+    totalAppointments: number;
+    gcpCurrentMonthNetMxn: number;
+    gcpBillingConnected: boolean;
+  };
+  consumers: Array<{
+    id: number;
+    fullName: string;
+    email: string;
+    phone?: string;
+    status: string;
+    emailVerified: boolean;
+    phoneVerified: boolean;
+    appointmentsCount: number;
+    ordersCount: number;
+    paidOrdersTotal: number;
+    reviewsCount: number;
+    createdAt?: string;
+    lastLoginAt?: string;
+  }>;
+  providers: Array<{
+    id: number;
+    fullName: string;
+    businessName?: string;
+    email: string;
+    phone?: string;
+    role: string;
+    providerType?: string;
+    status: string;
+    emailVerified: boolean;
+    phoneVerified: boolean;
+    onboardingStatus: string;
+    onboardingComplete: boolean;
+    kycStatus: string;
+    licenseStatus: string;
+    fiscalStatus: string;
+    hasStoreProfile: boolean;
+    marketplaceVisible: boolean;
+    storeSlug?: string;
+    activeCatalogItems: number;
+    totalCatalogItems: number;
+    locationsCount: number;
+    schedulesCount: number;
+    docsCount: number;
+    hasStripeConnect: boolean;
+    stripeChargesEnabled: boolean;
+    planName?: string;
+    planPrice: number;
+    subscriptionStatus?: string;
+    subscriptionGateway?: string;
+    subscriptionPeriodEnd?: string;
+    subscriptionExpired: boolean;
+    appointmentsCount: number;
+    ordersCount: number;
+    paidOrdersGmv: number;
+    createdAt?: string;
+    lastLoginAt?: string;
+  }>;
+  suppliers: Array<{
+    id: number;
+    ownerUserId: number;
+    brandName?: string;
+    legalName?: string;
+    rfc?: string;
+    supplierType?: string;
+    status: string;
+    contactEmail?: string;
+    contactPhone?: string;
+    warehousesCount: number;
+    documentsCount: number;
+    membersCount: number;
+    productsCount: number;
+    createdAt?: string;
+  }>;
+  foundations: Array<{
+    id: number;
+    userId: number;
+    brandName?: string;
+    legalName?: string;
+    rfc?: string;
+    verificationStatus: string;
+    currentStep: number;
+    completed: boolean;
+    createdAt?: string;
+  }>;
+  clinicStaff: Array<{
+    id: number;
+    providerId: number;
+    fullName: string;
+    email: string;
+    staffRole: string;
+    status: string;
+    emailVerified: boolean;
+    permissions?: string;
+    createdAt?: string;
+  }>;
+  financials: {
+    gcpBillingConnected: boolean;
+    gcpBillingError?: string;
+    subscriptions: Array<{
+      id: string;
+      providerId: number;
+      providerEmail?: string;
+      businessName?: string;
+      planName?: string;
+      planPrice: number;
+      status: string;
+      gateway?: string;
+      currentPeriodStart?: string;
+      currentPeriodEnd?: string;
+      expired: boolean;
+      createdAt?: string;
+    }>;
+    orders: Array<{
+      id: number;
+      providerId: number;
+      providerName?: string;
+      consumerName?: string;
+      consumerEmail?: string;
+      totalAmount: number;
+      currency: string;
+      orderStatus: string;
+      paymentStatus: string;
+      trackingNumber?: string;
+      createdAt?: string;
+    }>;
+    gcpBillingByMonth: Array<{
+      invoiceMonth: string;
+      currency: string;
+      grossCost: number;
+      credits: number;
+      netCost: number;
+    }>;
+    gcpBillingByService30d: Array<{
+      serviceName: string;
+      currency: string;
+      grossCost: number;
+      credits: number;
+      netCost: number;
+    }>;
+  };
+  socialAndContent: {
+    blogPostsTotal: number;
+    latestBlogPost?: string;
+    reviewsTotal: number;
+    avgRating: number;
+    storeVisitsTotal: number;
+    notificationsSent30d: number;
+    connections: Array<{
+      platform: string;
+      providerId: number;
+      accountName?: string;
+      active: boolean;
+      followersCount?: number;
+    }>;
+    crmByStage: Array<{
+      platform: string;
+      status: string;
+      funnelStage: string;
+      conversationsCount: number;
+    }>;
+  };
+  growth?: GrowthOverviewDTO;
+}

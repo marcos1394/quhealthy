@@ -1,13 +1,15 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, RefreshCw, LogOut, Menu } from "lucide-react";
+import { ShieldCheck, RefreshCw, LogOut, Menu, Download } from "lucide-react";
 
 interface AdminHeaderProps {
   selectedPeriod: "24h" | "7d" | "30d" | "month" | "90d";
   onSelectPeriod: (period: "24h" | "7d" | "30d" | "month" | "90d") => void;
   onRefresh: () => void;
   isRefreshing: boolean;
+  onExportReport?: () => void;
+  isExportingReport?: boolean;
   onLogout: () => void;
   adminEmail?: string;
   onToggleMobileMenu?: () => void;
@@ -19,6 +21,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onSelectPeriod,
   onRefresh,
   isRefreshing,
+  onExportReport,
+  isExportingReport = false,
   onLogout,
   onToggleMobileMenu,
   isMobileOpen = false,
@@ -116,6 +120,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             );
           })}
         </div>
+
+        {/* Export Executive Report (.xlsx) */}
+        {onExportReport && (
+          <button
+            type="button"
+            onClick={onExportReport}
+            disabled={isExportingReport}
+            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
+            aria-label="Exportar reporte ejecutivo de la plataforma en Excel"
+            aria-busy={isExportingReport}
+            title="Descargar reporte completo de usuarios, embudo, finanzas, costos GCP, SEO y GA4 (.xlsx)"
+          >
+            <Download className={`w-3.5 h-3.5 ${isExportingReport ? "animate-bounce" : ""}`} />
+            <span className="hidden sm:inline">
+              {isExportingReport ? "Generando..." : "Exportar Reporte"}
+            </span>
+          </button>
+        )}
 
         {/* Sync Button */}
         <button
