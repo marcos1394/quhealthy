@@ -33,11 +33,43 @@ const MARKETPLACE_CARRIERS = [
   { value: "DHL", label: "DHL Express" },
   { value: "FEDEX", label: "FedEx" },
   { value: "ESTAFETA", label: "Estafeta" },
+  { value: "PAQUETEXPRESS", label: "Paquetexpress" },
   { value: "REDPACK", label: "Redpack" },
   { value: "UBER_FLASH", label: "Uber Flash (Local)" },
   { value: "IN_HOUSE", label: "Flota Interna" },
   { value: "OTHER", label: "Otra Paquetería / Envío Directo" },
 ];
+
+const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  COMPLETED: "Pagado",
+  SETTLED: "Pagado",
+  PARTIALLY_PAID: "Pago parcial",
+  REFUNDED: "Reembolsado",
+  PARTIALLY_REFUNDED: "Reembolso parcial",
+  FAILED: "Pago fallido",
+  PENDING: "Pendiente",
+};
+
+const CARRIER_LABELS: Record<string, string> = {
+  DHL: "DHL Express",
+  FEDEX: "FedEx",
+  ESTAFETA: "Estafeta",
+  PAQUETEXPRESS: "Paquetexpress",
+  REDPACK: "Redpack",
+  UBER_FLASH: "Uber Flash (Local)",
+  IN_HOUSE: "Flota Interna",
+  OTHER: "Otra Paquetería",
+};
+
+function formatPaymentStatus(raw?: string | null): string {
+  if (!raw) return "Pagado";
+  return PAYMENT_STATUS_LABELS[raw.toUpperCase()] ?? raw;
+}
+
+function formatCarrierLabel(raw?: string | null): string {
+  if (!raw) return "Envío directo";
+  return CARRIER_LABELS[raw.toUpperCase()] ?? raw;
+}
 
 function formatShippingAddress(raw?: string | null): string {
   if (!raw) return "Sin dirección registrada";
@@ -190,7 +222,11 @@ export default function SupplierOrdersPage() {
     return matchesSearch && matchesStatus;
   });
 
-  const filteredMarketplaceOrders = marketplaceOrders.filter((o) => {
+  const paidMarketplaceOrders = marketplaceOrders.filter(
+    (o) => (o.orderStatus || "").toUpperCase() !== "PENDING_PAYMENT"
+  );
+
+  const filteredMarketplaceOrders = paidMarketplaceOrders.filter((o) => {
     const term = searchQuery.toLowerCase();
     const matchesSearch =
       String(o.id).includes(term) ||
@@ -213,7 +249,7 @@ export default function SupplierOrdersPage() {
               Ventas & Despacho
             </span>
             <span className="text-xs text-slate-400">
-              {marketplaceOrders.length} Ventas Marketplace · {orders.length} Órdenes B2B
+              {paidMarketplaceOrders.length} Ventas Marketplace · {orders.length} Órdenes B2B
             </span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 mt-1">Pedidos y Guías de Envío</h1>
@@ -237,7 +273,7 @@ export default function SupplierOrdersPage() {
             }`}
           >
             <Store className="w-3.5 h-3.5" />
-            <span>Ventas Marketplace ({marketplaceOrders.length})</span>
+            <span>Ventas Marketplace ({paidMarketplaceOrders.length})</span>
           </button>
           <button
             type="button"
@@ -284,20 +320,19 @@ export default function SupplierOrdersPage() {
             {activeTab === "marketplace" ? (
               <>
                 <option value="ALL">Todos los Estados</option>
-                <option value="PROCESSING">Por Enviar (PROCESSING)</option>
-                <option value="SHIPPED">Enviado (SHIPPED)</option>
-                <option value="DELIVERED">Entregado (DELIVERED)</option>
-                <option value="PENDING_PAYMENT">Pago Pendiente</option>
+                <option value="PROCESSING">Listo para enviar</option>
+                <option value="SHIPPED">Enviado</option>
+                <option value="DELIVERED">Entregado</option>
                 <option value="CANCELLED">Cancelado</option>
               </>
             ) : (
               <>
                 <option value="ALL">Todos los Estados</option>
-                <option value="ISSUED">Emitida (ISSUED)</option>
-                <option value="CONFIRMED">Confirmada (CONFIRMED)</option>
-                <option value="IN_PREPARATION">En Preparación (IN_PREPARATION)</option>
-                <option value="DISPATCHED">Despachada / En Ruta (DISPATCHED)</option>
-                <option value="DELIVERED">Entregada (DELIVERED)</option>
+                <option value="ISSUED">Emitida</option>
+                <option value="CONFIRMED">Confirmada</option>
+                <option value="IN_PREPARATION">En Preparación</option>
+                <option value="DISPATCHED">Despachada / En Ruta</option>
+                <option value="DELIVERED">Entregada</option>
                 <option value="CANCELLED">Cancelada</option>
               </>
             )}
@@ -362,10 +397,12 @@ export default function SupplierOrdersPage() {
                               ? "ENVIADO"
                               : isDelivered
                               ? "ENTREGADO"
-                              : statusUpper}
+                              : statusUpper === "CANCELLED"
+                              ? "CANCELADO"
+                              : "EN PROCESO"}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
-                            Pago: {order.paymentStatus}
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                            {formatPaymentStatus(order.paymentStatus)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -420,7 +457,7 @@ export default function SupplierOrdersPage() {
                           <div className="flex items-center gap-2 text-slate-700">
                             <Truck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                             <span>
-                              Paquetería: <b>{order.shippingCarrier || "Envío directo"}</b>
+                              Paquetería: <b>{formatCarrierLabel(order.shippingCarrier)}</b>
                             </span>
                           </div>
                           <div className="flex items-center gap-2 font-mono text-slate-700">
@@ -769,7 +806,7 @@ export default function SupplierOrdersPage() {
                 <label className="font-bold text-slate-700 block mb-1">Empresa de Transporte / Paquetería</label>
                 <input
                   type="text"
-                  placeholder="Ej. DHL Express / Flotilla Refrigerada QuHealthy"
+                  placeholder="Ej. Paquetexpress, DHL Express, Estafeta o Flotilla Propia"
                   value={carrierName}
                   onChange={(e) => setCarrierName(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50"

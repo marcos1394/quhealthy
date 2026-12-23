@@ -71,6 +71,7 @@ const CARRIERS = [
   { value: "DHL", label: "DHL Express" },
   { value: "FEDEX", label: "FedEx" },
   { value: "ESTAFETA", label: "Estafeta" },
+  { value: "PAQUETEXPRESS", label: "Paquetexpress" },
   { value: "REDPACK", label: "Redpack" },
   { value: "UBER_FLASH", label: "Uber Flash (Local)" },
   { value: "IN_HOUSE", label: "Flota Interna" },
