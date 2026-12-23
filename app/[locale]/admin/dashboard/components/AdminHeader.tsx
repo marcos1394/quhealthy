@@ -1,13 +1,15 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, RefreshCw, LogOut, Menu, Download } from "lucide-react";
+import { ShieldCheck, RefreshCw, LogOut, Menu, Download, FileText } from "lucide-react";
 
 interface AdminHeaderProps {
   selectedPeriod: "24h" | "7d" | "30d" | "month" | "90d";
   onSelectPeriod: (period: "24h" | "7d" | "30d" | "month" | "90d") => void;
   onRefresh: () => void;
   isRefreshing: boolean;
+  onExportPdf?: () => void;
+  isExportingPdf?: boolean;
   onExportReport?: () => void;
   isExportingReport?: boolean;
   onLogout: () => void;
@@ -21,6 +23,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onSelectPeriod,
   onRefresh,
   isRefreshing,
+  onExportPdf,
+  isExportingPdf = false,
   onExportReport,
   isExportingReport = false,
   onLogout,
@@ -121,20 +125,38 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           })}
         </div>
 
-        {/* Export Executive Report (.xlsx) */}
+        {/* Export Executive Report (PDF - Primary) */}
+        {onExportPdf && (
+          <button
+            type="button"
+            onClick={onExportPdf}
+            disabled={isExportingPdf}
+            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60 cursor-pointer"
+            aria-label="Exportar reporte ejecutivo en PDF"
+            aria-busy={isExportingPdf}
+            title="Descargar reporte ejecutivo visual en PDF (Funnels, IAs, palabras clave Google, finanzas y costos GCP)"
+          >
+            <FileText className={`w-3.5 h-3.5 ${isExportingPdf ? "animate-pulse" : ""}`} />
+            <span className="hidden sm:inline">
+              {isExportingPdf ? "Generando PDF..." : "Reporte PDF"}
+            </span>
+          </button>
+        )}
+
+        {/* Export Raw Data (.xlsx - Secondary) */}
         {onExportReport && (
           <button
             type="button"
             onClick={onExportReport}
             disabled={isExportingReport}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
-            aria-label="Exportar reporte ejecutivo de la plataforma en Excel"
+            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-2xs focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none disabled:opacity-60 cursor-pointer"
+            aria-label="Exportar datos crudos en Excel"
             aria-busy={isExportingReport}
-            title="Descargar reporte completo de usuarios, embudo, finanzas, costos GCP, SEO y GA4 (.xlsx)"
+            title="Descargar tablas completas en Excel (.xlsx)"
           >
             <Download className={`w-3.5 h-3.5 ${isExportingReport ? "animate-bounce" : ""}`} />
-            <span className="hidden sm:inline">
-              {isExportingReport ? "Generando..." : "Exportar Reporte"}
+            <span className="hidden md:inline">
+              {isExportingReport ? "Excel..." : "Excel"}
             </span>
           </button>
         )}

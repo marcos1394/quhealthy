@@ -33,6 +33,7 @@ import {
 import { AdminHeader } from "./components/AdminHeader";
 import { AdminSidebar, AdminTab } from "./components/AdminSidebar";
 import { exportPlatformExecutiveReportXlsx } from "@/lib/admin-report-export";
+import { exportPlatformExecutiveReportPdf } from "@/lib/pdf/adminExecutiveReportPdf";
 import type { SocialOverviewSnapshot } from "./tabs/TabCommandCenter";
 import type { GrowthSubTab } from "./tabs/TabGrowthSeo";
 
@@ -394,6 +395,23 @@ export default function AdminDashboardPage() {
   }, [activeTab, businessSubTab, transactions.length]);
 
   const [isExportingReport, setIsExportingReport] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  const handleExportPlatformPdf = async () => {
+    setIsExportingPdf(true);
+    try {
+      const days =
+        selectedPeriod === "7d" ? 7 : selectedPeriod === "90d" ? 90 : 30;
+      const report = await adminService.getPlatformExecutiveReport(days);
+      const filename = await exportPlatformExecutiveReportPdf(report, economics);
+      toast.success(`Reporte ejecutivo PDF descargado: ${filename}`);
+    } catch (err) {
+      console.error("Error exportando reporte ejecutivo PDF", err);
+      toast.error("No se pudo generar el reporte PDF. Intenta de nuevo.");
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
 
   const handleExportPlatformReport = async () => {
     setIsExportingReport(true);
@@ -472,6 +490,8 @@ export default function AdminDashboardPage() {
         onSelectPeriod={handlePeriodChange}
         onRefresh={() => loadAllData()}
         isRefreshing={isRefreshing}
+        onExportPdf={handleExportPlatformPdf}
+        isExportingPdf={isExportingPdf}
         onExportReport={handleExportPlatformReport}
         isExportingReport={isExportingReport}
         onLogout={handleLogout}

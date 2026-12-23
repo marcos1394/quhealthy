@@ -324,6 +324,37 @@ export interface Ga4CityRowDTO {
   sessions: number;
 }
 
+export interface Ga4SourceMediumRowDTO {
+  source: string;
+  medium: string;
+  category: string;
+  sessions: number;
+  activeUsers: number;
+  engagedSessions: number;
+  engagementRate: number;
+}
+
+export interface Ga4AcquisitionBucketDTO {
+  category: string;
+  sessions: number;
+  activeUsers: number;
+  sharePct: number;
+}
+
+export interface Ga4BrowserRowDTO {
+  browser: string;
+  deviceCategory: string;
+  sessions: number;
+  activeUsers: number;
+}
+
+export interface Ga4LandingPageRowDTO {
+  landingPage: string;
+  sessions: number;
+  activeUsers: number;
+  engagementRate: number;
+}
+
 export interface Ga4ReportDTO {
   connected: boolean;
   propertyId?: string;
@@ -338,6 +369,11 @@ export interface Ga4ReportDTO {
   topPages: Ga4PageRowDTO[];
   keyEvents: Ga4EventRowDTO[];
   topCities: Ga4CityRowDTO[];
+  sourceMediums?: Ga4SourceMediumRowDTO[];
+  aiReferrals?: Ga4SourceMediumRowDTO[];
+  acquisitionBuckets?: Ga4AcquisitionBucketDTO[];
+  browsers?: Ga4BrowserRowDTO[];
+  landingPages?: Ga4LandingPageRowDTO[];
 }
 
 export interface GrowthActionableInsightDTO {
@@ -1271,4 +1307,36 @@ export interface PlatformExecutiveReportDTO {
     }>;
   };
   growth?: GrowthOverviewDTO;
+  funnels?: {
+    medicalProvidersFunnel: Array<{
+      stage: string;
+      count: number;
+      pctOfTotal: number;
+      stepConversionPct: number;
+      dropoffFromPrev: number;
+    }>;
+    suppliersFunnel: Array<{
+      stage: string;
+      count: number;
+      pctOfTotal: number;
+      stepConversionPct: number;
+      dropoffFromPrev: number;
+    }>;
+    consumerSalesFunnel: Array<{
+      stage: string;
+      count: number;
+      pctOfTotal: number;
+      stepConversionPct: number;
+      dropoffFromPrev: number;
+    }>;
+    topStuckAccounts: Array<{
+      segment: string;
+      name: string;
+      email?: string;
+      phone?: string;
+      stuckStage: string;
+      detail?: string;
+      createdAt?: string;
+    }>;
+  };
 }
