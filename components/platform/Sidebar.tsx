@@ -321,11 +321,16 @@ export const Sidebar = ({
     pathname?.includes("/laboratory") ||
     (role as string) === "ROLE_LABORATORY" ||
     (role as string) === "LABORATORY";
+  const isSupplierStaff =
+    role === "ROLE_STAFF" &&
+    Array.isArray(user?.permissions) &&
+    user.permissions.includes("SUPPLIER_PORTAL");
   const isSupplier =
     !isLaboratory &&
     (pathname?.includes("/supplier") ||
       (role as string) === "ROLE_SUPPLIER" ||
-      (role as string) === "SUPPLIER");
+      (role as string) === "SUPPLIER" ||
+      isSupplierStaff);
   const isFoundation =
     !isLaboratory &&
     (pathname?.includes("/foundation") ||

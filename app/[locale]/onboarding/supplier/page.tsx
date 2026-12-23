@@ -595,7 +595,7 @@ export default function SupplierOnboardingPage() {
       setMemberName("");
       setMemberEmail("");
       setMemberPhone("");
-      toast.success("Colaborador agregado al equipo.");
+      toast.success("Colaborador agregado y correo de invitación enviado.");
     } catch (err: any) {
       handleApiError(err, "Error al agregar al colaborador.");
     } finally {
@@ -1869,9 +1869,27 @@ export default function SupplierOnboardingPage() {
                           <span className="text-[11px] text-gray-400">{m.email}</span>
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-900">
-                        {m.role}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {m.email && m.role !== "SUPPLIER_ADMIN" && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await supplierService.resendMemberInvite(m.id);
+                                toast.success(`Invitación reenviada a ${m.email}`);
+                              } catch (err: any) {
+                                handleApiError(err, "No se pudo reenviar la invitación.");
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+                          >
+                            Reenviar correo
+                          </button>
+                        )}
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-900">
+                          {m.role}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>

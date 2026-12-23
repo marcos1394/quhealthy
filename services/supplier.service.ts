@@ -147,6 +147,10 @@ export const supplierService = {
     await axiosInstance.delete(`/api/onboarding/supplier/team/${memberId}`);
   },
 
+  resendMemberInvite: async (memberId: number): Promise<void> => {
+    await axiosInstance.post(`/api/onboarding/supplier/team/${memberId}/resend-invite`);
+  },
+
   // --- CATÁLOGO & PRODUCTOS (FASE 2) ---
 
   getProducts: async (): Promise<MedicalProduct[]> => {

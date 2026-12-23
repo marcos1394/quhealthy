@@ -172,6 +172,15 @@ export default function ProviderLoginPage() {
     if (role === "ROLE_PROVIDER" || role === "ROLE_STAFF") {
       toast.success(t("login_success"), { theme: "colored" });
 
+      if (
+        role === "ROLE_STAFF" &&
+        Array.isArray(response.user?.permissions) &&
+        response.user.permissions.includes("SUPPLIER_PORTAL")
+      ) {
+        router.push("/supplier/dashboard");
+        return;
+      }
+
       // Verificación cruzada si es laboratorio, fundación o proveedor registrado con cuenta de prestador
       try {
         const labStatus = await laboratoryOnboardingService.getStatus();

@@ -144,6 +144,14 @@ export default function LoginPage() {
     // Si una cuenta profesional ingresó por aquí, redirigir a su panel correspondiente
     if (role === "ROLE_PROVIDER" || role === "ROLE_STAFF") {
       toast.success(t("login_success"), { theme: "colored" });
+      if (
+        role === "ROLE_STAFF" &&
+        Array.isArray(response.user?.permissions) &&
+        response.user.permissions.includes("SUPPLIER_PORTAL")
+      ) {
+        router.push("/supplier/dashboard");
+        return;
+      }
       const isOnboardingComplete = response.status?.onboardingComplete;
       if (isOnboardingComplete) {
         router.push("/provider/dashboard");
