@@ -454,6 +454,44 @@ export const adminService = {
     return response.data;
   },
 
+  getKycPipeline: async (): Promise<AdminKycPipelineRowDTO[]> => {
+    const response = await axiosInstance.get<AdminKycPipelineRowDTO[]>('/api/onboarding/admin/kyc-pipeline');
+    return response.data;
+  },
+
+  getProviderKycDossier: async (providerId: number): Promise<AdminKycDossierDTO> => {
+    const response = await axiosInstance.get<AdminKycDossierDTO>(`/api/onboarding/admin/${providerId}/dossier`);
+    return response.data;
+  },
+
+  rejectProviderKyc: async (
+    providerId: number,
+    reason: string,
+    documentId?: number,
+    source?: 'PROVIDER_DOC' | 'SUPPLIER_DOC'
+  ): Promise<any> => {
+    const response = await axiosInstance.post(`/api/onboarding/admin/${providerId}/reject`, {
+      reason,
+      documentId,
+      source,
+    });
+    return response.data;
+  },
+
+  reviewProviderDocument: async (
+    providerId: number,
+    documentId: number,
+    action: 'APPROVE' | 'REJECT',
+    source: 'PROVIDER_DOC' | 'SUPPLIER_DOC',
+    reason?: string
+  ): Promise<any> => {
+    const response = await axiosInstance.post(
+      `/api/onboarding/admin/${providerId}/documents/${documentId}/review`,
+      { action, source, reason }
+    );
+    return response.data;
+  },
+
   getSystemHealthList: async (): Promise<MicroserviceHealthDTO[]> => {
     // ADMIN-TRUST-01: Consulta al agregador server-side de salud en lugar de sondeo fraudulento desde el navegador
     const response = await axiosInstance.get<MicroserviceHealthDTO[]>('/api/payments/admin/system-health');
@@ -998,6 +1036,53 @@ export const adminService = {
     return response.data;
   },
 };
+
+export interface AdminKycPipelineRowDTO {
+  id: number;
+  fullName: string;
+  businessName?: string;
+  email: string;
+  phone?: string;
+  role: string;
+  providerType?: string;
+  specialty?: string;
+  licenseNumber?: string;
+  rfc?: string;
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'DELETED' | string;
+  emailVerified: boolean;
+  onboardingStatus: string;
+  onboardingComplete: boolean;
+  kycStatus: string;
+  licenseStatus: string;
+  fiscalStatus: string;
+  documentsCount: number;
+  pendingDocumentsCount: number;
+  isSupplierOrg: boolean;
+  supplierOrgName?: string;
+  supplierOrgStatus?: string;
+  supplierDocumentsCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminKycDocumentDTO {
+  id: number;
+  source: 'PROVIDER_DOC' | 'SUPPLIER_DOC';
+  documentType: string;
+  verificationStatus: string;
+  rejectionReason?: string;
+  fileName?: string;
+  documentNumber?: string;
+  previewUrl?: string;
+  extractedData?: Record<string, any>;
+  createdAt?: string;
+  verifiedAt?: string;
+}
+
+export interface AdminKycDossierDTO {
+  provider: AdminKycPipelineRowDTO;
+  documents: AdminKycDocumentDTO[];
+}
 
 export interface PlatformExecutiveReportDTO {
   generatedAt: string;
