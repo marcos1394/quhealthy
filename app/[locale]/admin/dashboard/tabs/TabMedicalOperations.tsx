@@ -1,7 +1,5 @@
 "use client";
 
-/* eslint-disable react-doctor/no-giant-component */
-
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   CalendarCheck,

@@ -1,8 +1,7 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
-
 import React, { useEffect, useState, useCallback } from "react";
+import Image from "next/image";
 import {
   X,
   FileText,
@@ -278,9 +277,12 @@ export const AdminKycDossierModal: React.FC<AdminKycDossierModalProps> = ({
                             rel="noopener noreferrer"
                             className="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95 transition-opacity"
                           >
-                            <img
+                            <Image
                               src={doc.previewUrl}
                               alt={docLabel}
+                              width={480}
+                              height={240}
+                              unoptimized
                               className="w-full h-40 object-cover"
                             />
                           </a>
