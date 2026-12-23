@@ -4,20 +4,36 @@ export type OrderStatus = 'PENDING_PAYMENT' | 'PROCESSING' | 'SHIPPED' | 'DELIVE
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
 
 export interface OrderItemDto {
+  id?: number;
   catalogItemId: number;
-  itemName: string;
+  itemName?: string;
+  name?: string;
   itemType: string;
+  unitPrice?: number;
   quantity: number;
   isDigital: boolean;
 }
 
 export interface OrderResponseDto {
   id: number;
+  providerId?: number;
+  providerName?: string;
+  providerSlug?: string;
+  providerPhone?: string;
+  providerEmail?: string;
+  providerWhatsappEnabled?: boolean;
+  shippingPolicy?: string;
+  deliveryTimeMinDays?: number;
+  deliveryTimeMaxDays?: number;
+  returnPolicy?: string;
+  returnWindowDays?: number;
   consumerName: string;
   consumerEmail: string;
   shippingAddress: string;
   deliveryPin?: string;
   trackingNumber: string | null;
+  shippingCarrier?: string | null;
+  trackingUrl?: string | null;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   totalAmount: number;

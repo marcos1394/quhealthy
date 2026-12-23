@@ -197,7 +197,7 @@ export default function SupplierOrdersPage() {
       (o.consumerName && o.consumerName.toLowerCase().includes(term)) ||
       (o.consumerEmail && o.consumerEmail.toLowerCase().includes(term)) ||
       (o.trackingNumber && o.trackingNumber.toLowerCase().includes(term)) ||
-      (o.items && o.items.some((i) => i.name?.toLowerCase().includes(term)));
+      (o.items && o.items.some((i) => (i.name || i.itemName || "").toLowerCase().includes(term)));
     const matchesStatus =
       statusFilter === "ALL" || (o.orderStatus || "").toUpperCase() === statusFilter;
     return matchesSearch && matchesStatus;
@@ -391,10 +391,10 @@ export default function SupplierOrdersPage() {
                         Productos ({order.items?.length || 0})
                       </span>
                       <div className="divide-y divide-slate-200/60">
-                        {order.items?.map((it) => (
-                          <div key={it.id} className="py-1.5 flex justify-between items-center gap-2">
+                        {order.items?.map((it, idx) => (
+                          <div key={it.id ?? `${it.catalogItemId}-${idx}`} className="py-1.5 flex justify-between items-center gap-2">
                             <div>
-                              <span className="font-bold text-slate-800 block">{it.name}</span>
+                              <span className="font-bold text-slate-800 block">{it.name || it.itemName}</span>
                               <span className="text-[10px] text-slate-400 font-mono">
                                 Cant: {it.quantity} u.
                               </span>
