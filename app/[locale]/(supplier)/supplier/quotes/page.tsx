@@ -134,7 +134,10 @@ export default function SupplierQuotesPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 font-sans">
+    <div
+      style={{ colorScheme: "light" }}
+      className="min-h-screen bg-slate-50/70 text-slate-900 p-4 sm:p-6 lg:p-8 font-sans"
+    >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs mb-6">
         <div>
@@ -171,7 +174,7 @@ export default function SupplierQuotesPage() {
             placeholder="Buscar por folio de cotización o nombre de clínica / cliente..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none"
+            className="w-full pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none"
           />
         </div>
 

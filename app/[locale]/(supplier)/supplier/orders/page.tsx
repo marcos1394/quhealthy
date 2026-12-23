@@ -240,7 +240,10 @@ export default function SupplierOrdersPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 font-sans">
+    <div
+      style={{ colorScheme: "light" }}
+      className="min-h-screen bg-slate-50/70 text-slate-900 p-4 sm:p-6 lg:p-8 font-sans"
+    >
       {/* 🚀 Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs mb-6">
         <div>
@@ -306,7 +309,7 @@ export default function SupplierOrdersPage() {
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none"
+            className="w-full pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -645,7 +648,7 @@ export default function SupplierOrdersPage() {
       {/* 🚚 MODAL: REGISTRAR GUÍA MARKETPLACE */}
       {shipModalOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider">
@@ -670,10 +673,10 @@ export default function SupplierOrdersPage() {
                 <select
                   value={shipCarrier}
                   onChange={(e) => setShipCarrier(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-medium"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                 >
                   {MARKETPLACE_CARRIERS.map((c) => (
-                    <option key={c.value} value={c.value}>
+                    <option key={c.value} value={c.value} className="bg-white text-slate-900">
                       {c.label}
                     </option>
                   ))}
@@ -688,7 +691,7 @@ export default function SupplierOrdersPage() {
                   placeholder="Ej. 1234567890"
                   value={shipTracking}
                   onChange={(e) => setShipTracking(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-mono"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder:text-slate-400 font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                 />
               </div>
 
@@ -721,7 +724,7 @@ export default function SupplierOrdersPage() {
       {/* 🔐 MODAL: CONFIRMAR ENTREGA CON PIN */}
       {pinModalOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
                 Confirmar Entrega · Orden #{pinModalOrder.id}
@@ -744,7 +747,7 @@ export default function SupplierOrdersPage() {
                   placeholder="000000"
                   value={deliveryPinInput}
                   onChange={(e) => setDeliveryPinInput(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 font-mono text-center text-lg tracking-widest"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder:text-slate-400 font-mono text-center text-lg tracking-widest focus:bg-white"
                 />
               </div>
               <div className="pt-2 flex justify-end gap-2">
@@ -771,7 +774,7 @@ export default function SupplierOrdersPage() {
       {/* 🚀 MODAL: ACTUALIZAR ESTATUS & TRACKING */}
       {modalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="text-[10px] font-extrabold uppercase text-indigo-600 tracking-wider">
@@ -792,13 +795,13 @@ export default function SupplierOrdersPage() {
                 <select
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as PurchaseOrderStatus)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-medium focus:bg-white"
                 >
-                  <option value="CONFIRMED">Confirmada (CONFIRMED)</option>
-                  <option value="IN_PREPARATION">En Preparación / Picking (IN_PREPARATION)</option>
-                  <option value="DISPATCHED">Despachada / En Ruta (DISPATCHED)</option>
-                  <option value="DELIVERED">Entregada (DELIVERED)</option>
-                  <option value="CANCELLED">Cancelada (CANCELLED)</option>
+                  <option value="CONFIRMED" className="bg-white text-slate-900">Confirmada</option>
+                  <option value="IN_PREPARATION" className="bg-white text-slate-900">En Preparación / Picking</option>
+                  <option value="DISPATCHED" className="bg-white text-slate-900">Despachada / En Ruta</option>
+                  <option value="DELIVERED" className="bg-white text-slate-900">Entregada</option>
+                  <option value="CANCELLED" className="bg-white text-slate-900">Cancelada</option>
                 </select>
               </div>
 
@@ -809,7 +812,7 @@ export default function SupplierOrdersPage() {
                   placeholder="Ej. Paquetexpress, DHL Express, Estafeta o Flotilla Propia"
                   value={carrierName}
                   onChange={(e) => setCarrierName(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:bg-white"
                 />
               </div>
 
@@ -820,7 +823,7 @@ export default function SupplierOrdersPage() {
                   placeholder="Ej. TRACK-8921-MX"
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 font-mono"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder:text-slate-400 font-mono focus:bg-white"
                 />
               </div>
 
@@ -830,7 +833,7 @@ export default function SupplierOrdersPage() {
                   type="date"
                   value={estimatedDelivery}
                   onChange={(e) => setEstimatedDelivery(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 focus:bg-white"
                 />
               </div>
 

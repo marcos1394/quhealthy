@@ -169,7 +169,10 @@ export function CreateSupplierQuoteModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-5 text-xs">
+      <div
+        style={{ colorScheme: "light" }}
+        className="bg-white text-slate-900 rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-5 text-xs"
+      >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider">
@@ -523,7 +526,10 @@ export function ViewSupplierQuoteModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-6 text-xs print:p-0 print:border-none print:shadow-none">
+      <div
+        style={{ colorScheme: "light" }}
+        className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-6 text-xs print:p-0 print:border-none print:shadow-none"
+      >
         {/* Header Cotización Membretada */}
         <div className="flex justify-between items-start border-b border-slate-200 pb-5">
           <div>
