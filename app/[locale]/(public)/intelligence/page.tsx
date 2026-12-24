@@ -17,11 +17,37 @@ import { InstitutionDistributionChart } from "@/components/intelligence/Institut
 import { HealthcareExplorerTable } from "@/components/intelligence/HealthcareExplorerTable";
 import { QueryBuilder } from "@/components/intelligence/QueryBuilder";
 
-export const metadata: Metadata = {
-  title: "Auditoría de Salud | QuHealthy",
-  description:
-    "Terminal de datos interactiva de establecimientos de salud georreferenciados.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isEnglish = locale === "en";
+  const siteUrl = "https://www.quhealthy.org";
+  const canonicalUrl = `${siteUrl}/${locale}/intelligence`;
+
+  return {
+    title: isEnglish
+      ? "Healthcare Infrastructure Intelligence | QuHealthy"
+      : "Auditoría de Salud | QuHealthy",
+    description: isEnglish
+      ? "Interactive geospatial data terminal of healthcare facilities across Mexico."
+      : "Terminal de datos interactiva de establecimientos de salud georreferenciados en México.",
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        es: `${siteUrl}/es/intelligence`,
+        en: `${siteUrl}/en/intelligence`,
+        "x-default": `${siteUrl}/es/intelligence`,
+      },
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 export default function IntelligencePage() {
   return (
