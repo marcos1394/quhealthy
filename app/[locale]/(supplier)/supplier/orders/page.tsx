@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Store,
   KeyRound,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { QhSpinner } from "@/components/ui/QhSpinner";
@@ -61,6 +62,13 @@ const CARRIER_LABELS: Record<string, string> = {
   OTHER: "Otra Paquetería",
 };
 
+const LOCAL_PIN_CARRIERS = new Set(["IN_HOUSE", "UBER_FLASH"]);
+
+function isLocalPinCarrier(carrier?: string | null): boolean {
+  if (!carrier) return false;
+  return LOCAL_PIN_CARRIERS.has(carrier.toUpperCase());
+}
+
 function formatPaymentStatus(raw?: string | null): string {
   if (!raw) return "Pagado";
   return PAYMENT_STATUS_LABELS[raw.toUpperCase()] ?? raw;
@@ -98,6 +106,7 @@ export default function SupplierOrdersPage() {
     isSubmitting: isSubmittingMarketplace,
     fetchOrders: fetchMarketplaceOrders,
     shipOrder,
+    markAsDelivered,
     deliverWithPin,
     downloadSlip,
   } = useProviderOrders();
@@ -108,6 +117,8 @@ export default function SupplierOrdersPage() {
 
   const [pinModalOrder, setPinModalOrder] = useState<OrderResponseDto | null>(null);
   const [deliveryPinInput, setDeliveryPinInput] = useState("");
+  const [deliverConfirmOrder, setDeliverConfirmOrder] = useState<OrderResponseDto | null>(null);
+  const [isConfirmingCourierDelivery, setIsConfirmingCourierDelivery] = useState(false);
 
   // Modal Actualizar Estatus & Tracking (B2B)
   const [modalOpen, setModalOpen] = useState(false);
@@ -156,12 +167,27 @@ export default function SupplierOrdersPage() {
     const ok = await deliverWithPin(
       pinModalOrder.id,
       deliveryPinInput.trim(),
-      `Entrega de orden #${pinModalOrder.id} confirmada.`,
+      `Entrega de orden #${pinModalOrder.id} confirmada. Se notificó al comprador para dejar su reseña.`,
       "PIN incorrecto o no se pudo confirmar la entrega."
     );
     if (ok) {
       setPinModalOrder(null);
       setDeliveryPinInput("");
+    }
+  };
+
+  const handleConfirmCourierDelivery = async () => {
+    if (!deliverConfirmOrder) return;
+    try {
+      setIsConfirmingCourierDelivery(true);
+      await markAsDelivered(
+        deliverConfirmOrder.id,
+        `Orden #${deliverConfirmOrder.id} marcada como entregada. Se envió correo al comprador para confirmar y dejar reseña.`,
+        "No se pudo marcar la orden como entregada."
+      );
+      setDeliverConfirmOrder(null);
+    } finally {
+      setIsConfirmingCourierDelivery(false);
     }
   };
 
@@ -510,17 +536,41 @@ export default function SupplierOrdersPage() {
                     )}
 
                     {isShipped && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPinModalOrder(order);
-                          setDeliveryPinInput("");
-                        }}
-                        className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <KeyRound className="w-3.5 h-3.5" />
-                        <span>Confirmar Entrega con PIN</span>
-                      </button>
+                      isLocalPinCarrier(order.shippingCarrier) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPinModalOrder(order);
+                            setDeliveryPinInput("");
+                          }}
+                          className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>Confirmar Entrega con PIN</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setDeliverConfirmOrder(order)}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Marcar como Entregado</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPinModalOrder(order);
+                              setDeliveryPinInput("");
+                            }}
+                            className="px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Con PIN</span>
+                          </button>
+                        </>
+                      )
                     )}
                   </div>
                 </div>
@@ -717,6 +767,65 @@ export default function SupplierOrdersPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ✅ MODAL: CONFIRMAR ENTREGA POR PAQUETERÍA */}
+      {deliverConfirmOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div
+            style={{ colorScheme: "light" }}
+            className="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider">
+                  Entrega por Paquetería Externa
+                </span>
+                <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                  Marcar Entregada · Orden #{deliverConfirmOrder.id}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeliverConfirmOrder(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-slate-600 leading-relaxed">
+              <p>
+                Confirma que la paquetería{" "}
+                <b className="text-slate-900">{formatCarrierLabel(deliverConfirmOrder.shippingCarrier)}</b>{" "}
+                ya marcó como entregado el paquete de{" "}
+                <b className="text-slate-900">{deliverConfirmOrder.consumerName || "el comprador"}</b>
+                {deliverConfirmOrder.trackingNumber ? ` (Guía: ${deliverConfirmOrder.trackingNumber})` : ""}.
+              </p>
+              <p className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                Al confirmar, QuHealthy enviará de inmediato un correo al comprador informando la entrega con botón para confirmar recepción y dejar su reseña verificada (además de un recordatorio automático en 48 h).
+              </p>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeliverConfirmOrder(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl font-bold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCourierDelivery}
+                disabled={isConfirmingCourierDelivery}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {isConfirmingCourierDelivery ? "Confirmando..." : "Confirmar Entrega y Notificar"}
+              </button>
+            </div>
           </div>
         </div>
       )}
