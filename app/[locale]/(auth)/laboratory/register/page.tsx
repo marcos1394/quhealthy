@@ -523,7 +523,7 @@ export default function LaboratorySignupPage() {
             <div className="text-center text-xs text-gray-500 dark:text-gray-400">
               <span>{t("has_account")} </span>
               <Link
-                href="/login?role=laboratory&redirect=/onboarding/laboratory"
+                href="/provider/login"
                 className="font-bold text-teal-600 dark:text-teal-400 hover:underline"
               >
                 {t("login_here")}

@@ -388,6 +388,20 @@ export default function SupplierOnboardingPage() {
       setIsLoading(true);
       const st = await supplierService.getOnboardingStatus();
       setStatus(st);
+
+      const isExplicitEdit =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("edit") === "true";
+
+      if (
+        !isExplicitEdit &&
+        st.isRegistered &&
+        (st.currentStep >= 5 || st.status === "VERIFIED")
+      ) {
+        router.replace("/supplier/dashboard");
+        return;
+      }
+
       if (st.isRegistered) {
         const profile = await supplierService.getProfile();
         setOrg(profile);

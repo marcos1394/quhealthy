@@ -124,7 +124,7 @@ const supplierLinks = [
 ];
 
 const supplierSettingsLinks = [
-  { key: "onboarding", href: "/onboarding/supplier", icon: Building2, badge: null },
+  { key: "onboarding", href: "/onboarding/supplier?edit=true", icon: Building2, badge: null },
   { key: "settings", href: "/provider/dashboard/settings", icon: Settings, badge: null },
 ];
 

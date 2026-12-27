@@ -525,7 +525,7 @@ export default function SupplierSignupPage() {
             <div className="text-center text-xs text-gray-500 dark:text-gray-400">
               <span>{t("has_account")} </span>
               <Link
-                href="/login?redirect=/onboarding/supplier"
+                href="/provider/login"
                 className="font-bold text-blue-600 dark:text-blue-400 hover:underline"
               >
                 {t("login_here")}

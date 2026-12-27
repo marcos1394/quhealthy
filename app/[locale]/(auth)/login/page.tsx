@@ -121,8 +121,12 @@ export default function LoginPage() {
     }
 
     const redirectParam = searchParams.get("redirect") || searchParams.get("callbackUrl");
+    const isOnboardingRedirect = Boolean(
+      redirectParam && /^\/([a-zA-Z]{2}\/)?onboarding(\/|$)/.test(redirectParam)
+    );
     if (
       redirectParam &&
+      !isOnboardingRedirect &&
       redirectParam.startsWith("/") &&
       !redirectParam.startsWith("//") &&
       !redirectParam.startsWith("/\\") &&
@@ -195,13 +199,14 @@ export default function LoginPage() {
       toast.success(t("login_success"), { theme: "colored" });
       try {
         const sStatus = await supplierService.getOnboardingStatus();
-        if (sStatus.isRegistered && sStatus.currentStep >= 5) {
+        if (sStatus.isRegistered && (sStatus.currentStep >= 5 || sStatus.status === "VERIFIED")) {
           router.push("/supplier/dashboard");
         } else {
           router.push("/onboarding/supplier");
         }
       } catch {
-        router.push("/onboarding/supplier");
+        // Fallback seguro (cold start / timeout): el propio dashboard valida si falta onboarding
+        router.push("/supplier/dashboard");
       }
       return;
     }

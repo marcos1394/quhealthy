@@ -198,7 +198,7 @@ export default function SupplierDashboardPage() {
           </div>
 
           <Link
-            href="/onboarding/supplier"
+            href="/onboarding/supplier?edit=true"
             className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
           >
             Completar Expediente
